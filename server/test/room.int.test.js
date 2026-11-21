@@ -75,6 +75,21 @@ describe('the shelf', () => {
     const sold = theirs.shelf.find((item) => item.kind === 'copy' && item.status === 'in_trade');
     expect(sold).toMatchObject({ tradeStatus: 'awaiting_shipment', ask: null });
   });
+
+  it('puts a record I bought first once it arrives, though the seller added it days ago', async () => {
+    const buyer = await idOf('groovegarden');
+    const seller = await idOf('harbormaster');
+    // harbormaster's $20 VG+ copy has been in their crate for 5 days.
+    const { trade } = await ctx.orders.place(
+      { id: buyer },
+      { side: 'bid', releaseId: FIXTURE_RELEASE_ID, price: '20', minGrade: 6 },
+    );
+    await ctx.trades.ship({ id: seller }, trade.id);
+    await ctx.trades.received({ id: buyer }, trade.id);
+
+    const copies = (await roomOf('groovegarden')).shelf.filter((item) => item.kind === 'copy');
+    expect(copies.map((copy) => copy.condition)).toEqual(['VG+/VG+', 'G+/G+', 'VG/VG']);
+  });
 });
 
 describe('copy details', () => {

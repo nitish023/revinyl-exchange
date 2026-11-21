@@ -33,7 +33,9 @@ export async function loadRoom(db, userId) {
     db.query('SELECT display_name, created_at, cash_cents, held_cents FROM users WHERE id = $1', [
       userId,
     ]),
-    // My copies, with an open FOR SALE ad's price and a trade I'm selling it in.
+    // My copies, with an open FOR SALE ad's price and a trade I'm selling it in. Newest
+    // first by when I got the record: the day a record I bought arrived (its trade
+    // settled), otherwise the day I added it.
     db.query(
       `SELECT c.id, c.release_id, c.grade, c.sleeve_grade, c.status, c.source, c.headline,
               r.title, r.artist, r.year, r.thumb_url,
@@ -47,8 +49,12 @@ export async function loadRoom(db, userId) {
          LEFT JOIN orders ask ON ask.copy_id = c.id AND ask.side = 'ask' AND ask.status = 'open'
          LEFT JOIN trades t ON t.copy_id = c.id AND t.seller_id = c.owner_id
                            AND t.status IN ('awaiting_shipment', 'shipped')
+         LEFT JOIN LATERAL (
+              SELECT coalesce(b.settled_at, b.updated_at) AS at FROM trades b
+               WHERE b.copy_id = c.id AND b.buyer_id = c.owner_id AND b.status = 'completed'
+               ORDER BY b.updated_at DESC, b.id DESC LIMIT 1) bought ON true
         WHERE c.owner_id = $1 AND c.removed_at IS NULL
-        ORDER BY c.created_at DESC, c.id DESC`,
+        ORDER BY coalesce(bought.at, c.created_at) DESC, c.id DESC`,
       [userId],
     ),
     // Records I bought that haven't arrived yet (they're still the seller's copy until then).
