@@ -3,6 +3,7 @@ import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { createContext } from './context.js';
 import { migrate } from './db/migrate.js';
+import { cacheFirstShelf } from './front/firstShelf.js';
 import { recoverExchange } from './recovery.js';
 
 const config = loadConfig();
@@ -34,6 +35,10 @@ const sweepExpired = () =>
 void sweepExpired();
 const sweeper = setInterval(sweepExpired, 60_000);
 sweeper.unref();
+
+// Part 8: cache the First Shelf picks in the background; the front page shows whichever are
+// cached so far and never calls Discogs while someone waits.
+void cacheFirstShelf(ctx.catalog);
 
 // Part 19: the market-making bots, every 30 seconds (BOTS=off to turn them off).
 if (config.BOTS === 'on') ctx.bots.start();
