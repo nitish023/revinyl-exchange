@@ -111,6 +111,7 @@ canvas (page "The Paper", v2 row). Reuse what's in `client/src/styles.css` inste
 | GET    | `/api/releases/:id/history` (daily candles in VG+ terms, volatility, 30-day change, book per grade)      | anyone | 14   |
 | GET    | `/api/releases/:id/integrity` (sales set aside: possible wash trades with reasons, and outliers)         | anyone | 17   |
 | GET    | `/api/index` (the reVINYL 30) and `/api/portfolio` (your holdings, cost basis and gains)                 | mixed  | 18   |
+| GET    | `/api/front` (the lead record, the First Shelf and the newest WANTED ads)                                | anyone | 8    |
 | GET    | `/api/releases/:id/auctions`; `POST /api/auctions`, `/api/auctions/:id/bids`; `DELETE /api/auctions/:id` | mixed  | 16   |
 | WS     | `/ws` subscribe / unsubscribe to a pressing's market (`shared/market.js`)                                | anyone | 4    |
 
@@ -127,7 +128,7 @@ Ten parts, one per person per week. Each part's brief lives in `docs/parts/`.
 | 9    | 5   | Sauransh | Buying from an ad, selling to a wanted ad, trade lifecycle (ship, check, refund)         | ✅ done |
 | 9    | 6   | Nitish   | Discogs collection import and the Listening Room (shelf, wanted ads, ledger)             | ✅ done |
 | 10   | 7   | Sauransh | Restart recovery, concurrency and property-based invariant tests                         | ✅ done |
-| 10   | 8   | Nitish   | Demo bots, the front page (lead record, First Shelf) and the reVINYL 30 chart            | ☐       |
+| 10   | 8   | Nitish   | Demo bots, the front page (lead record, First Shelf) and the reVINYL 30 chart            | ✅ done |
 | 11   | 9   | Sauransh | Security pass and accessibility pass (stretch: mutation testing)                         | ☐       |
 | 11   | 10  | Nitish   | Production deploy, phone layouts, README setup, demo accounts and demo script            | ☐       |
 
