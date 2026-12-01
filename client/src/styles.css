@@ -723,6 +723,226 @@ img {
   margin-top: 48px;
 }
 
+/* The lead record (Part 8): the photo on the left, the story in a ruled column. */
+.front-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 64px;
+  align-items: start;
+  margin-top: 56px;
+}
+.front-lead-figure .record-card {
+  display: block;
+}
+.front-lead-figure .cover--large {
+  width: 88%;
+}
+.front-caption {
+  width: 88%;
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.front-caption .label {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+}
+.front-lead-story {
+  padding-left: 40px;
+  border-left: 1px solid var(--ink);
+}
+.front-lead-head {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.front-lead-rule {
+  width: 40px;
+  margin: 18px 0;
+  border-top: 1px solid var(--ink);
+}
+.front-lead-sub {
+  font-family: var(--font-label);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+.front-lead-story .byline {
+  margin-top: 22px;
+  font-size: 11px;
+}
+.front-lead-body {
+  margin-top: 14px;
+  font-size: 17px;
+  line-height: 1.7;
+  text-align: justify;
+  hyphens: auto;
+}
+.front-lead-story .link-arrow {
+  display: inline-block;
+  margin-top: 28px;
+}
+
+/* A First Shelf: five hand-picked records, each with its own headline type. */
+.first-shelf {
+  margin-top: 112px;
+}
+.first-shelf-head {
+  margin-bottom: 36px;
+  text-align: center;
+}
+.front-tag {
+  display: inline-block;
+  padding: 4px 10px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-label);
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+.first-shelf-title {
+  margin-top: 18px;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 44px;
+  line-height: 1.1;
+}
+.first-shelf-head .deck {
+  margin-top: 10px;
+}
+.first-shelf-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 40px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pick {
+  gap: 14px;
+}
+.pick .record-meta {
+  margin-top: 0;
+}
+.pick-head {
+  margin-top: -6px;
+  text-wrap: balance;
+}
+.pick-head--gothic {
+  font-family: var(--font-gothic);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.pick-head--bold {
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 21px;
+  line-height: 1.15;
+}
+.pick-head--italic {
+  font-family: var(--font-head);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.15;
+}
+.pick-head--franklin {
+  font-family: var(--font-label);
+  font-weight: 800;
+  font-size: 18px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.pick-record {
+  font-size: 14px;
+  line-height: 1.5;
+}
+/* "Copies and prices" slides up to show the price on hover or keyboard focus. */
+.pick-swap {
+  display: block;
+  height: 1.5em;
+  overflow: hidden;
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.pick-swap > span {
+  display: block;
+  transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.pick:hover .pick-swap > span,
+.pick:focus-visible .pick-swap > span {
+  transform: translateY(-100%);
+}
+
+/* The reVINYL 30 index (Part 18) and the wanted ads, side by side. */
+.front-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 64px;
+  margin-top: 112px;
+}
+.front-columns .front-index {
+  margin-top: 0;
+}
+.front-columns .link-arrow {
+  display: inline-block;
+  margin-top: 16px;
+}
+.front-none {
+  padding: 18px 0;
+  font-style: italic;
+}
+.front-wanted-ad {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.front-wanted-ad .ad-lead {
+  text-decoration: none;
+}
+.front-wanted-ad .ad-lead:hover,
+.front-wanted-ad .ad-lead:focus-visible {
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .first-shelf-list {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .front-lead,
+  .front-columns {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+  .front-lead-story {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .first-shelf,
+  .front-columns {
+    margin-top: 72px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick-swap > span {
+    transition: none;
+  }
+}
+
 .columns-3 {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

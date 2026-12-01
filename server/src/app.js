@@ -14,6 +14,7 @@ import { catalogRouter } from './catalog/routes.js';
 import { collectionRouter } from './collection/routes.js';
 import { crateRouter } from './crate/routes.js';
 import { errorHandler, notFound } from './errors.js';
+import { frontRouter } from './front/routes.js';
 import { sameOrigin } from './http/sameOrigin.js';
 import { ledgerRouter } from './ledger/routes.js';
 import { marketRouter } from './market/routes.js';
@@ -68,6 +69,7 @@ export function createApp(ctx, { rateLimit = true } = {}) {
   app.use('/api', roomRouter(ctx));
   app.use('/api', ledgerRouter(ctx));
   app.use('/api', sellersRouter(ctx));
+  app.use('/api', frontRouter(ctx));
   app.use('/api', (_req, _res, next) => next(notFound('Endpoint')));
 
   if (ctx.config.isProduction && existsSync(CLIENT_DIST)) {

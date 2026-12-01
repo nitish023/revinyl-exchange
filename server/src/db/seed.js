@@ -2,7 +2,8 @@
  * Demo data, so the market page has something on it before anyone has traded.
  *
  *   npm run db:seed                  # the fixture pressing (Rick Astley, 7", release 249504)
- *   npm run db:seed -- 1234 5678     # also these Discogs releases (needs DISCOGS_TOKEN)
+ *                                    # and the First Shelf picks (server/src/front/firstShelf.js)
+ *   npm run db:seed -- 1234 5678     # the fixture and these Discogs releases instead
  *
  * Creates five demo traders (password "password123") and, for each pressing, a month of
  * finished sales, copies for sale in a few grades and some wanted ads. Everything follows
@@ -342,6 +343,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const { loadConfig } = await import('../config.js');
   const { createContext } = await import('../context.js');
   const { migrate } = await import('./migrate.js');
+  const { cacheFirstShelf } = await import('../front/firstShelf.js');
   const releaseIds = process.argv.slice(2).map(Number);
   if (releaseIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
     console.error('Usage: npm run db:seed -- [discogsReleaseId ...]');
@@ -350,8 +352,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const ctx = createContext(loadConfig());
   try {
     await migrate(ctx.pool);
+    // With no ids given, the First Shelf: whichever picks Discogs sends (the rest are skipped).
+    const ids = releaseIds.length ? releaseIds : await cacheFirstShelf(ctx.catalog);
     const seeded = await seedDemo(ctx.pool, {
-      releaseIds,
+      releaseIds: ids,
       ensureRelease: (id) => ctx.catalog.ensureRelease(id),
     });
     console.log(
