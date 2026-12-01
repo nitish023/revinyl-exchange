@@ -8,6 +8,10 @@
  *   firstShelf  our hand-picked records (firstShelf.js), with the cheapest copy for sale
  *   wanted      the newest WANTED ads from anyone
  *
+ * "This week" is measured on the database's clock, the same one that stamps every trade,
+ * because this server's clock can be a moment behind it (Render next to Neon, or Docker's VM
+ * locally) and a sale made just now would otherwise not count yet.
+ *
  * Only reVINYL trades and ads count; Discogs is only the catalog. Buyers are never named:
  * a WANTED ad shows how many trades its buyer has finished, or that it's a trading bot
  * (Part 19). Sellers sign their ads, so the lead's photo credits the seller. The reVINYL 30
@@ -32,15 +36,14 @@ const priceOrNull = (cents) => (cents === null || cents === undefined ? null : f
  * exchange has neither.
  * @returns {Promise<{ releaseId: number, reason: 'sales' | 'ads' } | null>}
  */
-async function pickLead(db, now) {
+async function pickLead(db) {
   const { rows: sold } = await db.query(
     `SELECT release_id FROM trades
-      WHERE ${SOLD} AND created_at > $1::timestamptz - make_interval(days => $2)
-        AND created_at <= $1::timestamptz
+      WHERE ${SOLD} AND created_at > now() - make_interval(days => $1)
       GROUP BY release_id
       ORDER BY count(*) DESC, max(created_at) DESC, release_id
       LIMIT 1`,
-    [new Date(now), LEAD_WINDOW_DAYS],
+    [LEAD_WINDOW_DAYS],
   );
   if (sold[0]) return { releaseId: sold[0].release_id, reason: 'sales' };
   const { rows } = await db.query(
@@ -56,7 +59,7 @@ async function pickLead(db, now) {
  * The facts the lead story is written from (the browser writes the words, lib/front.js).
  * @returns {Promise<import('../../../shared/front.js').Lead>}
  */
-async function loadLead(db, { releaseId, reason }, now) {
+async function loadLead(db, { releaseId, reason }) {
   const [release, week, lastSale, forSale, wanted, photo] = await Promise.all([
     db.query(
       'SELECT id, title, artist, year, label, cover_url, thumb_url FROM releases WHERE id = $1',
@@ -65,8 +68,8 @@ async function loadLead(db, { releaseId, reason }, now) {
     db.query(
       `SELECT count(*)::int AS sales FROM trades
         WHERE release_id = $1 AND ${SOLD}
-          AND created_at > $2::timestamptz - make_interval(days => $3) AND created_at <= $2`,
-      [releaseId, new Date(now), LEAD_WINDOW_DAYS],
+          AND created_at > now() - make_interval(days => $2)`,
+      [releaseId, LEAD_WINDOW_DAYS],
     ),
     // The last sale, and the sale of the same grade before it (for "up $3").
     db.query(
@@ -76,9 +79,9 @@ async function loadLead(db, { releaseId, reason }, now) {
                   AND (p.created_at, p.id) < (last.created_at, last.id)
                 ORDER BY p.created_at DESC, p.id DESC LIMIT 1) AS before_cents
          FROM (SELECT id, price_cents, grade, created_at FROM trades
-                WHERE release_id = $1 AND ${SOLD} AND created_at <= $2
+                WHERE release_id = $1 AND ${SOLD}
                 ORDER BY created_at DESC, id DESC LIMIT 1) last`,
-      [releaseId, new Date(now)],
+      [releaseId],
     ),
     db.query(
       `SELECT o.price_cents, c.grade, count(*) OVER ()::int AS count
@@ -221,18 +224,18 @@ export async function loadRecentWanted(db, limit = FRONT_WANTED_SIZE) {
 /**
  * Everything on the front page except the index.
  * @param {import('pg').Pool} db
- * @param {{ now?: number, picks?: readonly { releaseId: number, head: string }[] }} [options]
+ * @param {{ picks?: readonly { releaseId: number, head: string }[] }} [options]
  * @returns {Promise<import('../../../shared/front.js').FrontPage>}
  */
-export async function loadFront(db, { now = Date.now(), picks = FIRST_SHELF } = {}) {
+export async function loadFront(db, { picks = FIRST_SHELF } = {}) {
   const [choice, firstShelf, wanted] = await Promise.all([
-    pickLead(db, now),
+    pickLead(db),
     loadFirstShelf(db, picks),
     loadRecentWanted(db),
   ]);
   return {
-    asOf: new Date(now).toISOString(),
-    lead: choice ? await loadLead(db, choice, now) : null,
+    asOf: new Date().toISOString(),
+    lead: choice ? await loadLead(db, choice) : null,
     firstShelf,
     wanted,
   };

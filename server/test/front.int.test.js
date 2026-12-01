@@ -98,6 +98,17 @@ describe('the lead record', () => {
     expect((await loadFront(ctx.pool)).lead.release.id).toBe(THIRD);
   });
 
+  it('counts a sale the database stamped a moment ahead of this server’s clock', async () => {
+    const trade = await sale(SECOND, '20');
+    // As if the database's clock ran a second ahead of the server's.
+    await query(`UPDATE trades SET created_at = now() + interval '1 second' WHERE id = $1`, [
+      trade,
+    ]);
+    const { lead } = await loadFront(ctx.pool);
+    expect(lead).toMatchObject({ reason: 'sales', weekSales: 1, release: { id: SECOND } });
+    expect(lead.lastSale).toMatchObject({ price: '20.00' });
+  });
+
   it('says how much the last sale moved against the same grade', async () => {
     await sale(SECOND, '20', NM);
     await sale(SECOND, '17.50', NM);
