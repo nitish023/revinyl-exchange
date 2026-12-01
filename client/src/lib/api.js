@@ -132,6 +132,13 @@ export const api = {
   /** @param {'ship' | 'cancel' | 'received' | 'refund'} step */
   tradeStep: (tradeId, step) => request('POST', `/trades/${tradeId}/${step}`, { body: {} }),
 
+  /** Your sessions and recent security events (Part 9). */
+  accountSecurity: (signal) => request('GET', '/account/security', signal ? { signal } : {}),
+  endSession: (sessionId) => request('DELETE', `/account/sessions/${sessionId}`),
+  signOutOthers: () => request('POST', '/account/sessions/sign-out-others', { body: {} }),
+  /** { currentPassword, newPassword }: every other session is signed out. */
+  changePassword: (input) => request('POST', '/account/password', { body: input }),
+
   room: (signal) => request('GET', '/room', signal ? { signal } : {}),
   /** One page of your cash statement, newest first; `before` pages back from a journal id. */
   statement: (before, signal) =>
