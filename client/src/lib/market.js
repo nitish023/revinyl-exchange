@@ -105,6 +105,36 @@ export function orderIds(market) {
   ]);
 }
 
+const gradeCode = (grade) => gradeByRank(grade)?.code ?? '';
+
+/**
+ * What changed between two markets, in words for a screen reader (Part 9): sighted
+ * visitors see new ads light up, so this says the same out loud. Empty if nothing new
+ * arrived (an ad that went away is simply gone from the list).
+ * @param {import('../../../shared/market.js').Market} before
+ * @param {import('../../../shared/market.js').Market} after
+ */
+export function marketNews(before, after) {
+  const known = orderIds(before);
+  const forSale = after.forSale.flatMap((group) =>
+    group.ads.filter((ad) => !known.has(ad.orderId)).map((ad) => ({ ad, grade: group.grade })),
+  );
+  const wanted = after.wanted.filter((ad) => !known.has(ad.orderId));
+  const sale = after.report.lastSale;
+  const sold = sale && sale.soldAt !== before.report.lastSale?.soldAt ? sale : null;
+
+  const parts = [];
+  if (forSale.length === 1) {
+    parts.push(`a new ${gradeCode(forSale[0].grade)} copy for sale at $${forSale[0].ad.price}`);
+  } else if (forSale.length > 1) {
+    parts.push(plural(forSale.length, 'new copy for sale', 'new copies for sale'));
+  }
+  if (wanted.length === 1) parts.push(`a new wanted ad at up to $${wanted[0].price}`);
+  else if (wanted.length > 1) parts.push(plural(wanted.length, 'new wanted ad', 'new wanted ads'));
+  if (sold) parts.push(`a ${gradeCode(sold.grade)} copy just sold for $${sold.price}`);
+  return parts.length ? `Market update: ${parts.join(', ')}.` : '';
+}
+
 /**
  * Should `next` replace the market on screen? Markets can arrive out of order (the one
  * loaded when the tab subscribed may finish after the one loaded for a later trade), so

@@ -12,6 +12,7 @@ import {
   adText,
   buyerLine,
   gradeSection,
+  marketNews,
   money,
   orderIds,
   priceChange,
@@ -213,6 +214,8 @@ export function marketSection({ release, user, onPosted }) {
   const status = h('p', { class: 'live-status', role: 'status' });
   // What the last Buy / Sell to them did (Part 5's adActions report it here).
   const flash = h('p', { class: 'coupon-flash', role: 'status' });
+  // Part 9: live changes, read out by screen readers; sighted visitors see the highlight.
+  const news = h('p', { class: 'visually-hidden', 'aria-live': 'polite', 'aria-atomic': 'true' });
   const body = h('div', { class: 'market-body' }, loadingState('Reading the classifieds…'));
   const coupons = h('div', { class: 'market-coupons' });
 
@@ -234,6 +237,7 @@ export function marketSection({ release, user, onPosted }) {
     ),
     status,
     flash,
+    news,
     body,
     coupons,
   );
@@ -274,6 +278,8 @@ export function marketSection({ release, user, onPosted }) {
     show(market, mine = new Set()) {
       const before = shown ? orderIds(shown) : null;
       const isFresh = (orderId) => before !== null && !before.has(orderId);
+      // Say out loud what the highlight shows (not on the first draw: that's just the page).
+      if (shown) news.textContent = marketNews(shown, market) || news.textContent;
       shown = market;
       count.textContent = adCount(market);
       const columns = classifiedColumns(market, mine, isFresh, actionsFor);

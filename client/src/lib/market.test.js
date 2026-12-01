@@ -6,6 +6,7 @@ import {
   buyerLine,
   gradeSection,
   isNewerMarket,
+  marketNews,
   orderIds,
   priceChange,
   sellerLine,
@@ -157,6 +158,47 @@ describe('isNewerMarket', () => {
     expect(isNewerMarket(at('2026-11-09T10:00:00.000Z'), null)).toBe(true);
     expect(isNewerMarket(at('2026-11-09T10:00:00.000Z'), at('2026-11-09T10:00:00.000Z'))).toBe(
       true,
+    );
+  });
+});
+
+describe('marketNews (read out by screen readers)', () => {
+  const wantedAd = (orderId, price) => ({ orderId, price, minGrade: 6, note: '', buyer: {} });
+  const sale = (soldAt, price = '38.00', grade = 6) => ({ grade, price, soldAt });
+  const market = ({ forSale = [], wanted = [], lastSale = null } = {}) => ({
+    forSale,
+    wanted,
+    report: { lastSale },
+  });
+  const before = market({ forSale: [{ grade: 6, ads: [ad({}, 1)] }], lastSale: sale('a') });
+
+  it('says nothing when nothing new arrived, or an ad went away', () => {
+    expect(marketNews(before, before)).toBe('');
+    expect(marketNews(before, market({ lastSale: sale('a') }))).toBe('');
+  });
+
+  it('names a single new ad with its grade and price', () => {
+    const after = market({
+      forSale: [
+        { grade: 6, ads: [ad({}, 1)] },
+        { grade: 7, ads: [ad({ grade: 7 }, 2)] },
+      ],
+      wanted: [wantedAd(3, '30.00')],
+      lastSale: sale('a'),
+    });
+    expect(marketNews(before, after)).toBe(
+      'Market update: a new NM copy for sale at $42.00, a new wanted ad at up to $30.00.',
+    );
+  });
+
+  it('counts several, and says when a copy sold', () => {
+    const after = market({
+      forSale: [{ grade: 6, ads: [ad({}, 4), ad({}, 5)] }],
+      wanted: [wantedAd(6, '30.00'), wantedAd(7, '31.00')],
+      lastSale: sale('b', '40.00', 6),
+    });
+    expect(marketNews(before, after)).toBe(
+      'Market update: 2 new copies for sale, 2 new wanted ads, a VG+ copy just sold for $40.00.',
     );
   });
 });
