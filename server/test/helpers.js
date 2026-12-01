@@ -2,6 +2,7 @@
  * Test helpers: a context wired to the test database and a fake Discogs that
  * serves saved responses, so tests never call the real API.
  */
+import { AlertService } from '../src/alerts/alertService.js';
 import { PricingService } from '../src/analytics/pricingService.js';
 import { AuctionService } from '../src/auctions/auctionService.js';
 import { BotService } from '../src/bots/botService.js';
@@ -35,6 +36,7 @@ export class RecordingLiveUpdates extends LiveUpdates {
   endedSessions = [];
 
   marketChanged(releaseId) {
+    super.marketChanged(releaseId);
     this.markets.push(releaseId);
   }
 
@@ -60,6 +62,7 @@ export function createTestContext() {
   const pricing = new PricingService({ pool, ttlMs: 0 });
   const auctions = new AuctionService({ pool, live });
   const bots = new BotService({ pool, orders, trades, pricing });
+  const alerts = new AlertService({ pool, live, catalog });
   return {
     config,
     pool,
@@ -72,13 +75,14 @@ export function createTestContext() {
     pricing,
     auctions,
     bots,
+    alerts,
   };
 }
 
 /** Empty every table between tests (keeps the schema). */
 export async function resetDatabase(pool) {
   await pool.query(`TRUNCATE users, sessions, releases, copies, copy_photos, orders, trades, auctions, auction_bids,
-     login_failures
+     login_failures, price_alerts, notices
      RESTART IDENTITY CASCADE`);
 }
 

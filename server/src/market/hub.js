@@ -94,6 +94,7 @@ export class MarketHub extends LiveUpdates {
 
   /** @override */
   marketChanged(releaseId) {
+    super.marketChanged(releaseId);
     if (!this.#rooms.has(releaseId)) return; // nobody is looking at it
     this.#pending.add(releaseId);
     this.#timer ??= setTimeout(() => void this.#flush(), this.coalesceMs);
