@@ -1,6 +1,8 @@
 /**
  * `npm run db:reset`: start a local database over, for a demo. Every table is emptied (the
- * schema stays), then the demo seed and 90 days of simulated history (Part 19) go back in.
+ * schema stays), then the demo seed (the fixture pressing and the First Shelf, Part 8) and
+ * 90 days of simulated history (Part 19) go back in. The First Shelf is fetched from Discogs
+ * again; a pick Discogs can't send right now is skipped.
  * It refuses to run in production: there, the ledger is append-only on purpose, and nothing
  * here should ever be wiped.
  */
@@ -24,7 +26,8 @@ const TABLES = [
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const { loadConfig } = await import('../config.js');
-  const { createPool } = await import('./pool.js');
+  const { createContext } = await import('../context.js');
+  const { cacheFirstShelf } = await import('../front/firstShelf.js');
   const { migrate } = await import('./migrate.js');
   const { seedDemo } = await import('./seed.js');
   const { simulateHistory } = await import('../sim/history.js');
@@ -33,12 +36,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.error('db:reset refuses to run in production.');
     process.exit(1);
   }
-  const pool = createPool(config.DATABASE_URL);
+  const ctx = createContext(config);
+  const { pool } = ctx;
   try {
     await migrate(pool);
     // TRUNCATE skips the ledger's row triggers, which only guard against editing history.
     await pool.query(`TRUNCATE ${TABLES.join(', ')} RESTART IDENTITY CASCADE`);
-    await seedDemo(pool);
+    const releaseIds = await cacheFirstShelf(ctx.catalog);
+    await seedDemo(pool, {
+      releaseIds,
+      ensureRelease: (id) => ctx.catalog.ensureRelease(id),
+    });
     const simulated = await simulateHistory(pool);
     console.log(
       `Started over: the demo seed and ${simulated.sales} simulated sales over 90 days. ` +
