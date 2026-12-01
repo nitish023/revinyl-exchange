@@ -10,7 +10,7 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['shared/**/*.test.js', 'server/src/**/*.test.js'],
+          include: ['shared/**/*.test.js', 'server/src/**/*.test.js', 'tools/**/*.test.js'],
           environment: 'node',
         },
       },
