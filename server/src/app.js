@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import { alertsRouter } from './alerts/routes.js';
+import { enforceKeyScopes } from './apiKeys/apiKeyAuth.js';
+import { apiKeysRouter } from './apiKeys/routes.js';
 import { accountRouter } from './auth/accountRoutes.js';
 import { authenticate } from './auth/middleware.js';
 import { analyticsRouter } from './analytics/routes.js';
@@ -54,7 +56,15 @@ export function createApp(ctx, { rateLimit = true } = {}) {
     res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
     next();
   });
-  app.use(express.json({ limit: '10kb' }));
+  app.use(
+    express.json({
+      limit: '10kb',
+      // Part 21: a signed API request signs a hash of the exact bytes sent.
+      verify: (req, _res, bytes) => {
+        req.rawBody = bytes;
+      },
+    }),
+  );
 
   app.get('/api/health', async (_req, res) => {
     const database = await ctx.pool
@@ -71,12 +81,13 @@ export function createApp(ctx, { rateLimit = true } = {}) {
     res.set('Cache-Control', 'no-store');
     next();
   });
-  app.use('/api', authenticate(ctx.pool), sameOrigin);
+  app.use('/api', authenticate(ctx.pool), sameOrigin, enforceKeyScopes);
   // A ceiling for any one visitor across the whole API, well above what a person clicking
   // around needs: the routes that write or cost something have tighter limits of their own.
   app.use('/api', rateLimiter({ enabled: rateLimit, windowMs: 60_000, limit: 600, perUser: true }));
   app.use('/api', authRouter(ctx, { rateLimit }));
   app.use('/api', accountRouter(ctx, { rateLimit }));
+  app.use('/api', apiKeysRouter(ctx, { rateLimit }));
   app.use('/api', catalogRouter(ctx, { rateLimit }));
   app.use('/api', marketRouter(ctx));
   app.use('/api', analyticsRouter(ctx));

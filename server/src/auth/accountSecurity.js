@@ -104,7 +104,8 @@ export async function throttledLogin(pool, email, attempt, now = new Date()) {
 /**
  * @param {import('pg').Pool | import('pg').PoolClient} db
  * @param {number} userId
- * @param {'signed_in' | 'wrong_password' | 'password_changed' | 'signed_out_elsewhere'} kind
+ * @param {'signed_in' | 'wrong_password' | 'password_changed' | 'signed_out_elsewhere'
+ *   | 'api_key_created' | 'api_key_revoked'} kind
  * @param {string} [userAgent]
  */
 export async function recordSecurityEvent(db, userId, kind, userAgent = '') {
