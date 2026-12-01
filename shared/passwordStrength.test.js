@@ -47,7 +47,11 @@ describe('passwordProblem', () => {
 });
 
 describe('the forms', () => {
-  const signUp = { email: 'mingus@example.com', displayName: 'mingus', password: 'blue train 1957' };
+  const signUp = {
+    email: 'mingus@example.com',
+    displayName: 'mingus',
+    password: 'blue train 1957',
+  };
 
   it('sign up names the password field for a weak or personal password', () => {
     expect(registerSchema.safeParse(signUp).success).toBe(true);
