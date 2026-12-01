@@ -86,6 +86,7 @@ npm run lint
 npm run format
 npm run db:check         # check the dev database still adds up (money, holds, copies, trades)
 npm run simulate         # the market with and without a market maker, side by side
+npm run trader -- 249504 # an outside market maker over the signed API (needs an API key, Part 21)
 npm run db:seed          # demo traders and the First Shelf, without the simulated history
 npm run db:simulate      # add 90 days of simulated market history (once, after db:seed)
 npm run db:reset         # start the dev database over: demo seed plus simulated history
