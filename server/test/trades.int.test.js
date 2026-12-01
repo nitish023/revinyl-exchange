@@ -378,6 +378,38 @@ describe('the trade', () => {
     ]);
   });
 
+  it('a completed trade leaves the seller’s headline and notes behind, and keeps the rest', async () => {
+    const seller = await signUp('seller');
+    const buyer = await signUp('buyer');
+    const { trade, copy } = await shippedTrade(seller, buyer, '40.00');
+    await query(
+      `UPDATE copies SET headline = 'Played twice.', notes = 'Quiet vinyl.', flags = '{warp}'
+        WHERE id = $1`,
+      [copy.id],
+    );
+
+    await step(buyer, trade.id, 'received').expect(200);
+
+    expect(
+      await query('SELECT headline, notes, flags, grade FROM copies WHERE id = $1', [copy.id]),
+    ).toEqual([{ headline: '', notes: '', flags: ['warp'], grade: copy.grade }]);
+  });
+
+  it('a refunded copy keeps its headline and notes: it never left its owner', async () => {
+    const seller = await signUp('seller');
+    const buyer = await signUp('buyer');
+    const { trade, copy } = await shippedTrade(seller, buyer, '40.00');
+    await query(`UPDATE copies SET headline = 'Played twice.', notes = 'Quiet.' WHERE id = $1`, [
+      copy.id,
+    ]);
+
+    await step(buyer, trade.id, 'refund').expect(200);
+
+    expect(await query('SELECT headline, notes FROM copies WHERE id = $1', [copy.id])).toEqual([
+      { headline: 'Played twice.', notes: 'Quiet.' },
+    ]);
+  });
+
   it('a refunded copy keeps its Discogs instance id: it never left its owner', async () => {
     const seller = await signUp('seller');
     const buyer = await signUp('buyer');

@@ -24,6 +24,12 @@ import { FIRST_SHELF } from './firstShelf.js';
 const TRADE_COUNT = (userColumn) => `(SELECT count(*)::int FROM trades t
    WHERE t.status = 'completed' AND (t.buyer_id = ${userColumn} OR t.seller_id = ${userColumn}))`;
 
+/**
+ * The First Shelf is for new collectors, so its "From $…" is the cheapest copy that plays
+ * well (VG or better), and only falls back to a rougher copy when there's nothing better.
+ */
+const GOOD_ENOUGH_GRADE = 5;
+
 /** Sales are trades that weren't refunded (a refund undoes the sale). */
 const SOLD = `status <> 'refunded'`;
 
@@ -155,8 +161,9 @@ async function loadLead(db, { releaseId, reason }) {
 }
 
 /**
- * The First Shelf, in our order, with each record's cheapest copy for sale. A pick that
- * isn't cached yet is left out rather than fetched from Discogs mid-request.
+ * The First Shelf, in our order, with each record's cheapest copy for sale (VG or better
+ * when there is one). A pick that isn't cached yet is left out rather than fetched from
+ * Discogs mid-request.
  * @param {readonly { releaseId: number, head: string }[]} picks
  * @returns {Promise<import('../../../shared/front.js').ShelfPick[]>}
  */
@@ -168,7 +175,8 @@ export async function loadFirstShelf(db, picks = FIRST_SHELF) {
        LEFT JOIN LATERAL (
             SELECT o.price_cents, c.grade FROM orders o JOIN copies c ON c.id = o.copy_id
              WHERE o.release_id = r.id AND o.side = 'ask' AND o.status = 'open'
-             ORDER BY o.price_cents, c.grade DESC, o.id LIMIT 1) cheap ON true
+             ORDER BY (c.grade >= ${GOOD_ENOUGH_GRADE}) DESC, o.price_cents, c.grade DESC, o.id
+             LIMIT 1) cheap ON true
       WHERE r.id = ANY($1::bigint[])`,
     [picks.map((pick) => pick.releaseId)],
   );
@@ -196,7 +204,8 @@ export async function loadFirstShelf(db, picks = FIRST_SHELF) {
 }
 
 /**
- * The newest WANTED ads on the whole exchange.
+ * The newest WANTED ads on the whole exchange: people's first, then the trading bots' (Part
+ * 19) to fill in, so a visitor sees real buyers when there are any.
  * @returns {Promise<import('../../../shared/front.js').FrontWanted[]>}
  */
 export async function loadRecentWanted(db, limit = FRONT_WANTED_SIZE) {
@@ -207,7 +216,7 @@ export async function loadRecentWanted(db, limit = FRONT_WANTED_SIZE) {
        JOIN releases r ON r.id = o.release_id
        JOIN users u ON u.id = o.user_id
       WHERE o.side = 'bid' AND o.status = 'open'
-      ORDER BY o.created_at DESC, o.id DESC
+      ORDER BY u.is_bot, o.created_at DESC, o.id DESC
       LIMIT $1`,
     [limit],
   );

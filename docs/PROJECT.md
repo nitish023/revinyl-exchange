@@ -130,7 +130,7 @@ Ten parts, one per person per week. Each part's brief lives in `docs/parts/`.
 | 10   | 7   | Sauransh | Restart recovery, concurrency and property-based invariant tests                         | ✅ done |
 | 10   | 8   | Nitish   | Demo bots, the front page (lead record, First Shelf) and the reVINYL 30 chart            | ✅ done |
 | 11   | 9   | Sauransh | Security pass and accessibility pass (stretch: mutation testing)                         | ☐       |
-| 11   | 10  | Nitish   | Production deploy, phone layouts, README setup, demo accounts and demo script            | ☐       |
+| 11   | 10  | Nitish   | Production deploy, phone layouts, README setup, demo accounts and demo script            | ✅ done |
 
 **The market engine** (added after the professor's week 10 feedback: the final project should go well beyond a
 basic marketplace). Financial ideas from StockX and real exchanges, built on the parts above:

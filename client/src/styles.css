@@ -2249,6 +2249,37 @@ select.input {
   }
 }
 
+/* ---------- Touch screens ---------- */
+
+/*
+ * On a phone or tablet every control is at least 44px tall (Apple's guideline, and well over
+ * WCAG 2.5.8's 24px), so small text links like "Log out" and the price chips are easy to hit.
+ * Mouse users keep the compact newspaper look.
+ */
+@media (pointer: coarse) {
+  .section-links a,
+  .masthead-account a,
+  .masthead-account button,
+  .year-filter button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .price-chip,
+  .button,
+  .input,
+  .year-filter input,
+  .action-button .button,
+  .ad-sell-copy,
+  .choice-field .choice {
+    min-height: 44px;
+  }
+  .section-links {
+    gap: 0 28px;
+    padding-top: 6px;
+  }
+}
+
 /* ---------- Motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
