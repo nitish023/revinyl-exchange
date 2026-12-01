@@ -159,6 +159,25 @@ describe('the First Shelf', () => {
   });
 });
 
+describe('the First Shelf’s price', () => {
+  it('is the cheapest copy that plays well, VG or better, before a rougher one', async () => {
+    const [pick] = FIRST_SHELF;
+    await cacheRelease(pick.releaseId, 'First Pick');
+    const list = async (grade, price) => {
+      const copy = await addCopy(seller, { releaseId: pick.releaseId, grade });
+      await seller.post('/api/orders', { side: 'ask', copyId: copy.id, price }).expect(201);
+    };
+    await list(4, '5'); // G+
+    expect((await loadFirstShelf(ctx.pool))[0].cheapest).toEqual({ price: '5.00', grade: 4 });
+    await list(VG_PLUS, '20');
+    await list(VG, '25');
+    expect((await loadFirstShelf(ctx.pool))[0].cheapest).toEqual({
+      price: '20.00',
+      grade: VG_PLUS,
+    });
+  });
+});
+
 describe('the newest WANTED ads', () => {
   it('show the buyer’s trades, never their name', async () => {
     await sale(SECOND, '20');
@@ -188,5 +207,16 @@ describe('the newest WANTED ads', () => {
     );
     const { wanted } = await loadFront(ctx.pool);
     expect(wanted[0].buyer).toEqual({ trades: 0, bot: true });
+  });
+
+  it('put people’s ads before the bots’, even older ones', async () => {
+    await placeBid(buyer, '5', VG, { releaseId: THIRD }).expect(201);
+    const [bot] = await ctx.bots.ensureBots();
+    await ctx.orders.place(
+      { id: bot.id },
+      { side: 'bid', releaseId: SECOND, price: '4', minGrade: VG },
+    );
+    const { wanted } = await loadFront(ctx.pool);
+    expect(wanted.map((ad) => ad.buyer.bot)).toEqual([false, true]);
   });
 });
