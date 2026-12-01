@@ -1,5 +1,6 @@
 import { h, replaceChildren } from '../dom.js';
 import { editionDate, issueNumber } from '../lib/edition.js';
+import { noticeCount } from '../lib/notices.js';
 import { router } from '../router.js';
 import { session } from '../session.js';
 
@@ -9,7 +10,22 @@ const SECTIONS = [
   { label: 'Search the Catalog', href: '/search', routes: ['search'] },
 ];
 
-function accountLinks(user) {
+/**
+ * "Notices" with how many are unread (Part 20). One link for the page's life, so its count
+ * stays subscribed once, whoever logs in and out.
+ */
+function noticesLink() {
+  const count = h('span', { class: 'notice-count', hidden: true });
+  const link = h('a', { href: '/notices', class: 'notices-link' }, 'Notices', count);
+  noticeCount.subscribe((unread) => {
+    count.hidden = unread === 0;
+    count.textContent = String(unread);
+    link.setAttribute('aria-label', unread ? `Notices, ${unread} unread` : 'Notices');
+  });
+  return link;
+}
+
+function accountLinks(user, notices) {
   if (!user) {
     return [h('a', { href: '/login' }, 'Log in'), h('a', { href: '/register' }, 'Sign up')];
   }
@@ -25,6 +41,7 @@ function accountLinks(user) {
   });
   return [
     h('a', { href: '/room' }, 'Listening Room'),
+    notices,
     h('span', { class: 'masthead-user' }, user.displayName),
     logout,
   ];
@@ -40,7 +57,8 @@ export function masthead(now = () => new Date()) {
   const folioDate = h('span');
   const folioIssue = h('span');
   const account = h('div', { class: 'masthead-account' });
-  const renderAccount = (user) => replaceChildren(account, accountLinks(user));
+  const notices = noticesLink();
+  const renderAccount = (user) => replaceChildren(account, accountLinks(user, notices));
   session.subscribe(renderAccount);
   renderAccount(session.user);
 

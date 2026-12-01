@@ -92,7 +92,7 @@ const GENERIC_SLEEVE = 'generic';
 const rankOf = (value) => (value === '' ? undefined : Number(value));
 const idOf = (value) => (value === '' ? undefined : Number(value));
 
-function gradeOptions() {
+export function gradeOptions() {
   return BEST_FIRST.map((grade) =>
     h('option', { value: String(grade.rank) }, `${grade.code} · ${grade.label}`),
   );
@@ -105,7 +105,7 @@ export function minGradeText(rank) {
   return `${gradeByRank(rank).code} or better`;
 }
 
-const priceInput = () =>
+export const priceInput = () =>
   h('input', {
     class: 'input',
     type: 'text',

@@ -1,5 +1,6 @@
 import { appraisalSection } from '../components/appraisal.js';
 import { auctionsSection } from '../components/auctions.js';
+import { priceAlertsSection } from '../components/priceAlerts.js';
 import { priceHistorySection } from '../components/priceHistory.js';
 import { cover } from '../components/cover.js';
 import { marketSection } from '../components/market.js';
@@ -205,6 +206,18 @@ export const releasePage = (ctx) => {
         user: () => session.user,
         signal: ctx.signal,
       });
+      // Part 20: price alerts, redrawn when you log in or out.
+      const alerts = priceAlertsSection({ release, user: () => session.user, signal: ctx.signal });
+      const stopAlerts = [
+        session.subscribe(() => alerts.rerender()),
+        live.onPrivate((message) => {
+          if (message.type === 'notice' && message.notice.release.id === release.id)
+            alerts.refresh();
+        }),
+      ];
+      ctx.signal.addEventListener('abort', () => stopAlerts.forEach((stop) => stop()), {
+        once: true,
+      });
       const refreshHistory = debounce(() => {
         history.refresh();
         auctions.refresh();
@@ -217,7 +230,7 @@ export const releasePage = (ctx) => {
         if (lastSale !== null && sale !== lastSale) appraisal.refresh();
         lastSale = sale;
       };
-      replaceChildren(root, releaseView(release, market, [auctions, appraisal, history]));
+      replaceChildren(root, releaseView(release, market, [auctions, alerts, appraisal, history]));
       following = followMarket(release, market, onMarket, ctx.signal);
     } catch (error) {
       if (isAbortError(error) || ctx.signal.aborted) return;

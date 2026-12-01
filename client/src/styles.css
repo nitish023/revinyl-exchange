@@ -2371,3 +2371,85 @@ select.input {
 .security-password form {
   margin-top: 16px;
 }
+
+/* ---------- Price alerts and notices (Part 20) ---------- */
+
+.price-alerts .ad-coupon {
+  max-width: 460px;
+}
+.price-alerts h3 {
+  margin: 32px 0 0;
+}
+.alert-list,
+.notice-list {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.alert-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 16px;
+  padding: 10px 0;
+  border-bottom: 1px dotted var(--rule-dotted);
+  font-family: var(--font-head);
+  font-size: 16px;
+}
+.alert-item a {
+  color: inherit;
+  font-weight: 700;
+}
+.alert-item.is-cancelled,
+.alert-item.is-triggered {
+  color: var(--ink-soft);
+}
+.alert-status {
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.room-alerts {
+  margin-top: var(--space-section);
+}
+.notices-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.notice-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--spot-red);
+  color: var(--paper);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.notices-page .notice-list {
+  max-width: 760px;
+  margin-top: 40px;
+}
+.notice {
+  padding: 18px 0;
+  border-bottom: 1px dotted var(--rule-dotted);
+}
+.notice-text {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 19px;
+  line-height: 1.45;
+}
+.notice.is-unread .notice-text {
+  font-weight: 700;
+}
+.notice-foot {
+  margin: 6px 0 0;
+  font-family: var(--font-label);
+  font-size: 13px;
+}
