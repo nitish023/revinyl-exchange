@@ -9,7 +9,7 @@
 import { pathToFileURL } from 'node:url';
 
 /** Every table with data in it; schema_migrations stays, so the schema isn't rebuilt. */
-const TABLES = [
+export const TABLES = [
   'users',
   'sessions',
   'releases',

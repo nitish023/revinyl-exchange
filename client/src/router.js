@@ -43,9 +43,15 @@ export function shouldIntercept(event, anchor, origin) {
 
 export class Router {
   listeners = new Set();
+  /** pageKey of the page last drawn */
+  shownKey = '';
 
   start() {
-    window.addEventListener('popstate', () => this.emit());
+    window.addEventListener('popstate', () => {
+      // Following "#content" fires popstate too, but it's the same page: don't redraw it
+      // (that would throw away the focus the skip link just moved, and reload the page).
+      if (pageKey(new URL(window.location.href)) !== this.shownKey) this.emit();
+    });
     document.addEventListener('click', (event) => {
       const anchor = event.target?.closest('a');
       if (!anchor || !shouldIntercept(event, anchor, window.location.origin)) return;
@@ -69,8 +75,12 @@ export class Router {
 
   emit() {
     const url = new URL(window.location.href);
+    this.shownKey = pageKey(url);
     for (const listener of this.listeners) listener(url);
   }
 }
+
+/** What decides the page on screen: the path and the query, not the #fragment. */
+export const pageKey = (url) => `${url.pathname}${url.search}`;
 
 export const router = new Router();

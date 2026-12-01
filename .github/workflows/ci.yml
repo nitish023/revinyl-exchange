@@ -1,6 +1,6 @@
 # Part 9: every push and pull request runs the checks a reviewer would: lint and format,
-# every test (the integration tests against a real Postgres), the build, and an audit of
-# the packages that ship to production.
+# every test (the integration tests against a real Postgres), the build, an audit of the
+# packages that ship to production, and the browser tests in a real Chromium.
 name: CI
 
 on:
@@ -35,6 +35,7 @@ jobs:
           --health-retries 20
     env:
       TEST_DATABASE_URL: postgres://revinyl:revinyl@localhost:5433/revinyl_test
+      E2E_DATABASE_URL: postgres://revinyl:revinyl@localhost:5433/revinyl_e2e
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,3 +53,14 @@ jobs:
         run: npm run build
       - name: Audit production packages
         run: npm audit --omit=dev --audit-level=high
+      - name: Install Chromium for the browser tests
+        run: npx playwright install --with-deps chromium
+      - name: Browser tests (accessibility and the full flows, in Chromium)
+        run: npm run test:e2e
+      - name: Keep the browser test report if anything failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
