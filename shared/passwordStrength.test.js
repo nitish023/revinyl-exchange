@@ -38,12 +38,31 @@ describe('passwordProblem', () => {
     expect(passwordProblem('blue train 1957', account)).toBeNull();
   });
 
-  it.each(['correct horse', 'blue train 1957', 'Tr0mbone-Sunday', 'kind of blue in mono'])(
-    'accepts a password that isn’t on the lists: %s',
-    (password) => {
-      expect(passwordProblem(password)).toBeNull();
-    },
-  );
+  it('looks at the word inside the decoration too', () => {
+    // Not repeated as typed, but its word is.
+    expect(passwordProblem('xyzxyz2026')).toMatch(/first ones attackers try/);
+    // Half and half: "blue" twice.
+    expect(passwordProblem('blueblue')).toMatch(/repeated/);
+  });
+
+  it('only counts a name of three letters or more', () => {
+    expect(passwordProblem('sunny side up 7', { displayName: 'sun' })).toMatch(/name or email/);
+    // "jo" is too short to count: plenty of passwords contain it by chance.
+    expect(passwordProblem('jolly roger 1717', { email: 'jo@example.com' })).toBeNull();
+  });
+
+  it.each([
+    'correct horse',
+    'blue train 1957',
+    'Tr0mbone-Sunday',
+    'kind of blue in mono',
+    // Starting with digits is fine; only all digits isn't.
+    '1959 kind of blue',
+    // Its only word is two letters, too short to be a run of keys.
+    'xy 7194 6630 2026',
+  ])('accepts a password that isn’t on the lists: %s', (password) => {
+    expect(passwordProblem(password)).toBeNull();
+  });
 });
 
 describe('the forms', () => {

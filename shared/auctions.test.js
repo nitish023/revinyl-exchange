@@ -1,6 +1,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { auctionBidSchema, settleAuction, startAuctionSchema } from './auctions.js';
+import { fieldErrors } from './validation.js';
 
 const bid = (id, bidderId, amountCents, at = id) => ({ id, bidderId, amountCents, at });
 
@@ -17,6 +18,14 @@ describe('settleAuction (second price)', () => {
       winner: bid(1, 1, 9000),
       priceCents: 2500,
     });
+  });
+
+  it('a bid of exactly the reserve counts', () => {
+    expect(settleAuction([bid(1, 1, 3000)], 3000)).toEqual({
+      winner: bid(1, 1, 3000),
+      priceCents: 3000,
+    });
+    expect(settleAuction([bid(1, 1, 5000), bid(2, 2, 3000)], 3000).priceCents).toBe(3000);
   });
 
   it('pays the reserve when the second bid is below it, and ignores bids under the reserve', () => {
@@ -103,5 +112,19 @@ describe('requests', () => {
     expect(startAuctionSchema.safeParse({ copyId: 4, reserve: '20', days: 2 }).success).toBe(false);
     expect(auctionBidSchema.parse({ amount: '40.50' })).toEqual({ amount: 4050 });
     expect(auctionBidSchema.safeParse({ amount: '0.50' }).success).toBe(false);
+  });
+
+  it('says what’s missing, field by field', () => {
+    const empty = startAuctionSchema.safeParse({});
+    expect(fieldErrors(empty.error)).toEqual({
+      copyId: 'Pick the copy to auction',
+      reserve: 'Enter a reserve like 20.00',
+      days: 'Pick how long the auction runs',
+    });
+    const badLength = startAuctionSchema.safeParse({ copyId: 4, reserve: '20', days: 2 });
+    expect(fieldErrors(badLength.error)).toEqual({ days: 'Pick how long the auction runs' });
+    expect(fieldErrors(auctionBidSchema.safeParse({}).error)).toEqual({
+      amount: 'Enter your bid like 40.00',
+    });
   });
 });

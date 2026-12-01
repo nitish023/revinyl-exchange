@@ -4,7 +4,15 @@ import revinyl from './tools/eslint/noSqlInterpolation.js';
 
 export default [
   {
-    ignores: ['node_modules/', 'client/dist/', 'coverage/', 'playwright-report/', 'test-results/'],
+    ignores: [
+      'node_modules/',
+      'client/dist/',
+      'coverage/',
+      'playwright-report/',
+      'test-results/',
+      'reports/',
+      '.stryker-tmp/',
+    ],
   },
   js.configs.recommended,
   {

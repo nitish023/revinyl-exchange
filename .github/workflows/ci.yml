@@ -49,6 +49,8 @@ jobs:
         run: npx prettier --check .
       - name: Tests (unit, browser code, and the API against Postgres)
         run: npm run test:all
+      - name: Mutation testing (the engine, fees, pricing, auctions; at least 90%)
+        run: npm run test:mutation -- --reporters clear-text,progress
       - name: Build
         run: npm run build
       - name: Audit production packages

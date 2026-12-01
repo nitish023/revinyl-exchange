@@ -77,6 +77,30 @@ describe('chanceOfSale and suggestPrices', () => {
     expect(quick.priceCents).toBeGreaterThanOrEqual(100);
   });
 
+  it('never suggests a price an order would refuse, near either limit', () => {
+    // An inelastic market: a dearer ad loses few buyers, so "patient" reaches for the top.
+    const inelastic = { alpha: Math.log(1 / 10), beta: -0.5 };
+    for (const fairCents of [110, 150, 600_000, 990_000]) {
+      for (const suggestion of Object.values(suggestPrices(inelastic, fairCents))) {
+        expect(suggestion.priceCents).toBeGreaterThanOrEqual(100);
+        expect(suggestion.priceCents).toBeLessThanOrEqual(1_000_000);
+      }
+    }
+    // Prices go up in 1% steps: 166% of $6,000 is the last one under the $10,000 limit.
+    expect(suggestPrices(inelastic, 600_000).patient.priceCents).toBe(996_000);
+    expect(suggestPrices(odds, 110).quick.priceCents).toBe(100);
+  });
+
+  it('tries prices up to twice fair value', () => {
+    expect(suggestPrices({ alpha: Math.log(1 / 10), beta: -0.5 }, 4000).patient.priceCents).toBe(
+      8000,
+    );
+  });
+
+  it('has nothing to suggest when even twice fair value is under $1', () => {
+    expect(suggestPrices(odds, 40)).toBeNull();
+  });
+
   it('a hot market still gets a discounted quick sale', () => {
     // Everything sells fast here: even fair value has a 99% chance within a week.
     const hot = { alpha: Math.log(2), beta: -4 };
