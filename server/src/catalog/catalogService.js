@@ -18,6 +18,12 @@ import { findRelease, upsertRelease } from './releasesRepo.js';
 
 const SEARCH_CACHE_TTL_MS = 10 * 60_000;
 const SEARCH_CACHE_MAX_ENTRIES = 200;
+/**
+ * Part 9: ids Discogs said aren't vinyl pressings (or don't exist) are remembered for a
+ * while, so nobody can spend our shared Discogs allowance by asking for made-up ids.
+ */
+const MISSING_TTL_MS = 30 * 60_000;
+const MISSING_MAX_ENTRIES = 5_000;
 
 function unavailable(error) {
   // 'unauthorized': Discogs rejected our token, which is a setup problem like a missing one.
@@ -43,6 +49,8 @@ export class CatalogService {
   searchCache = new Map();
   /** One Discogs fetch per release at a time, even if many people open the page at once. */
   inFlight = new Map();
+  /** @type {Map<number, number>} release id -> when to ask Discogs about it again */
+  missing = new Map();
 
   constructor(options) {
     this.pool = options.pool;
@@ -106,12 +114,26 @@ export class CatalogService {
   refresh(id) {
     const pending = this.inFlight.get(id);
     if (pending) return pending;
+    if ((this.missing.get(id) ?? 0) > this.now()) return Promise.reject(notFound('Vinyl pressing'));
     const work = (async () => {
       const release = await this.source.getRelease(id);
-      if (!release || !isVinyl(release)) throw notFound('Vinyl pressing');
+      if (!release || !isVinyl(release)) {
+        this.rememberMissing(id);
+        throw notFound('Vinyl pressing');
+      }
+      this.missing.delete(id);
       return upsertRelease(this.pool, release, new Date(this.now()));
     })().finally(() => this.inFlight.delete(id));
     this.inFlight.set(id, work);
     return work;
+  }
+
+  rememberMissing(id) {
+    this.missing.delete(id);
+    this.missing.set(id, this.now() + MISSING_TTL_MS);
+    // Oldest first: a Map keeps insertion order.
+    while (this.missing.size > MISSING_MAX_ENTRIES) {
+      this.missing.delete(this.missing.keys().next().value);
+    }
   }
 }

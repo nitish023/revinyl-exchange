@@ -1,13 +1,13 @@
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 
 const passThrough = (_req, _res, next) => next();
 
 /**
  * Per-visitor rate limit that answers in our error shape. Tests turn it off so a
  * suite can make many requests quickly.
- * With `perUser`, a logged-in visitor is counted by account rather than by address (put it
- * after requireUser), so one person can't get around it from a new address, and a class
- * sharing campus Wi-Fi doesn't share one allowance.
+ * With `perUser`, a logged-in visitor is counted by account rather than by address, so one
+ * person can't get around it from a new address, and a class sharing campus Wi-Fi doesn't
+ * share one allowance. Visitors who aren't logged in are still counted by address.
  * @param {{ enabled: boolean, windowMs: number, limit: number, perUser?: boolean }} options
  * @returns {import('express').RequestHandler}
  */
@@ -16,7 +16,12 @@ export function rateLimiter({ enabled, windowMs, limit, perUser = false }) {
   return rateLimit({
     windowMs,
     limit,
-    ...(perUser ? { keyGenerator: (req) => `user:${req.user.id}` } : {}),
+    ...(perUser
+      ? {
+          keyGenerator: (req) =>
+            req.user ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip ?? '')}`,
+        }
+      : {}),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (_req, res) => {
