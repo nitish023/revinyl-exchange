@@ -152,6 +152,12 @@ export const api = {
   notices: (signal) => request('GET', '/notices', signal ? { signal } : {}),
   readNotices: (upTo) => request('POST', '/notices/read', { body: { upTo } }),
 
+  /** Your trading API keys (Part 21). */
+  apiKeys: (signal) => request('GET', '/api-keys', signal ? { signal } : {}),
+  /** { name, scopes, publicKey? } -> { key, privateKey? } (the private key only this once) */
+  createApiKey: (input) => request('POST', '/api-keys', { body: input }),
+  revokeApiKey: (id) => request('DELETE', `/api-keys/${id}`),
+
   room: (signal) => request('GET', '/room', signal ? { signal } : {}),
   /** One page of your cash statement, newest first; `before` pages back from a journal id. */
   statement: (before, signal) =>
