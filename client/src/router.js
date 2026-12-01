@@ -35,6 +35,8 @@ export function shouldIntercept(event, anchor, origin) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
   if (anchor.target && anchor.target !== '_self') return false;
   if (anchor.hasAttribute('download')) return false;
+  // A jump within the page ("Skip to the page") isn't a new page.
+  if (anchor.getAttribute('href')?.startsWith('#')) return false;
   const url = new URL(anchor.href, origin);
   return url.origin === origin && !url.pathname.startsWith('/api');
 }

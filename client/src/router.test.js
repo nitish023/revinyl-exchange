@@ -37,6 +37,13 @@ describe('shouldIntercept', () => {
     href,
     target: attrs.target ?? '',
     hasAttribute: (name) => name === 'download' && Boolean(attrs.download),
+    getAttribute: (name) => (name === 'href' ? (attrs.rawHref ?? href) : null),
+  });
+
+  it('leaves jumps within the page to the browser', () => {
+    expect(
+      shouldIntercept(click(), link(`${origin}/search#content`, { rawHref: '#content' }), origin),
+    ).toBe(false);
   });
 
   it('handles plain clicks on our own pages', () => {

@@ -86,6 +86,27 @@ img {
   outline-offset: 3px;
 }
 
+/* Part 9: off screen until a keyboard user tabs to it, then pinned to the top left. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-label);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* The page area takes focus on a page change only so screen readers start there. */
+.outlet:focus {
+  outline: none;
+}
+
 ::selection {
   background: var(--ink);
   color: var(--paper);

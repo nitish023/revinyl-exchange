@@ -44,8 +44,12 @@ const app = document.getElementById('app');
 if (!app) throw new Error('Missing #app element in index.html');
 
 const header = masthead();
-const outlet = h('div', { class: 'outlet' });
-replaceChildren(app, header.element, outlet, siteFooter());
+// Part 9: keyboard users can skip the masthead, and a page change moves focus to the new
+// page and says its title, as a full page load would in a screen reader.
+const skipLink = h('a', { class: 'skip-link', href: '#content' }, 'Skip to the page');
+const outlet = h('div', { class: 'outlet', id: 'content', tabindex: '-1' });
+const pageAnnouncer = h('p', { class: 'visually-hidden', 'aria-live': 'polite' });
+replaceChildren(app, skipLink, header.element, outlet, siteFooter(), pageAnnouncer);
 
 let current = null;
 let lastPath = '';
@@ -65,7 +69,14 @@ router.onChange((url) => {
     }),
   );
   // Only jump to the top on a real page change, not when the search query updates.
-  if (url.pathname !== lastPath) window.scrollTo(0, 0);
+  if (url.pathname !== lastPath) {
+    window.scrollTo(0, 0);
+    // Not on the first page load: the browser has already put focus at the top.
+    if (lastPath) {
+      outlet.focus({ preventScroll: true });
+      pageAnnouncer.textContent = document.title;
+    }
+  }
   lastPath = url.pathname;
 });
 
