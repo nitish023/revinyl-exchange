@@ -7,7 +7,7 @@ function or one request at a time.
 
 `npm run test:e2e` builds the client and starts the real app on a fresh database with the demo seed and saved
 Discogs answers (`e2e/server.js`), so it needs no network. Locally it drives the Chrome on the machine; CI installs
-Chromium. 19 tests:
+Chromium. 17 tests:
 
 | Test                    | What a person does                                                                                                                                                                                                                         |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
