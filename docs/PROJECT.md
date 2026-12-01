@@ -149,17 +149,18 @@ Ten parts, one per person per week. Each part's brief lives in `docs/parts/`.
 **The market engine** (added after the professor's week 10 feedback: the final project should go well beyond a
 basic marketplace). Financial ideas from StockX and real exchanges, built on the parts above:
 
-| #   | Owner    | Part                                                                                     | Status  |
-| --- | -------- | ---------------------------------------------------------------------------------------- | ------- |
-| 11  | Sauransh | Double-entry ledger: balanced journals, escrow, statement, reVINYL's books               | ✅ done |
-| 12  | Sauransh | Seller fees by level (rolling 90-day volume), Wilson-score reliability, exact payouts    | ✅ done |
-| 13  | Sauransh | Fair value per grade (robust weighted regression), suggested price and chance of selling | ✅ done |
-| 14  | Sauransh | Price history (daily candles, volatility, spread) and the depth chart                    | ✅ done |
-| 15  | Sauransh | Ads that expire, and automatic repricing rules for sellers                               | ✅ done |
-| 16  | Sauransh | Sealed-bid second-price (Vickrey) auctions for single copies                             | ✅ done |
-| 17  | Sauransh | Market surveillance: wash trading and outlier sales, kept out of prices                  | ✅ done |
-| 18  | Sauransh | The reVINYL 30 index (volume-weighted, divisor-adjusted) and portfolio profit and loss   | ✅ done |
-| 19  | Sauransh | Market-making bots (inventory-aware quotes around fair value) and a market simulation    | ✅ done |
-| 20  | Sauransh | Price alerts that go off once on a matching ad, and live notices                         | ✅ done |
-| 21  | Sauransh | A trading API: Ed25519-signed requests, replay protection, scoped keys, an outside bot   | ✅ done |
-| 22  | Sauransh | An append-only market event log, checked against the book, and market replay             | ✅ done |
+| #   | Owner    | Part                                                                                       | Status  |
+| --- | -------- | ------------------------------------------------------------------------------------------ | ------- |
+| 11  | Sauransh | Double-entry ledger: balanced journals, escrow, statement, reVINYL's books                 | ✅ done |
+| 12  | Sauransh | Seller fees by level (rolling 90-day volume), Wilson-score reliability, exact payouts      | ✅ done |
+| 13  | Sauransh | Fair value per grade (robust weighted regression), suggested price and chance of selling   | ✅ done |
+| 14  | Sauransh | Price history (daily candles, volatility, spread) and the depth chart                      | ✅ done |
+| 15  | Sauransh | Ads that expire, and automatic repricing rules for sellers                                 | ✅ done |
+| 16  | Sauransh | Sealed-bid second-price (Vickrey) auctions for single copies                               | ✅ done |
+| 17  | Sauransh | Market surveillance: wash trading and outlier sales, kept out of prices                    | ✅ done |
+| 18  | Sauransh | The reVINYL 30 index (volume-weighted, divisor-adjusted) and portfolio profit and loss     | ✅ done |
+| 19  | Sauransh | Market-making bots (inventory-aware quotes around fair value) and a market simulation      | ✅ done |
+| 20  | Sauransh | Price alerts that go off once on a matching ad, and live notices                           | ✅ done |
+| 21  | Sauransh | A trading API: Ed25519-signed requests, replay protection, scoped keys, an outside bot     | ✅ done |
+| 22  | Sauransh | An append-only market event log, checked against the book, and market replay               | ✅ done |
+| 23  | Sauransh | Browser tests of whole journeys (Playwright) and a load test checked by the exchange rules | ✅ done |
