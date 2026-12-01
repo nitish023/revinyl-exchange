@@ -28,6 +28,7 @@ export const TABLES = [
   'notices',
   'api_keys',
   'api_nonces',
+  'market_events',
 ];
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

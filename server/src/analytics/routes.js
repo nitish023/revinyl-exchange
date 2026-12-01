@@ -1,6 +1,8 @@
 import { Router } from 'express';
-import { releaseIdParamSchema } from '../../../shared/index.js';
+import { releaseIdParamSchema, replayQuerySchema } from '../../../shared/index.js';
 import { requireUser } from '../auth/middleware.js';
+import { rateLimiter } from '../http/rateLimit.js';
+import { loadReplay } from './replay.js';
 import { loadMarketIndex, loadPortfolio } from './reports.js';
 
 /**
@@ -13,9 +15,13 @@ import { loadMarketIndex, loadPortfolio } from './reports.js';
  *                                 sales (Part 17) -> { integrity }
  * GET /api/releases/:id/history   daily candles in VG+ terms, volatility, the 30-day change,
  *                                 the 52-week range, and the book as depth -> { history }
+ * GET /api/releases/:id/replay?days=  the book when the window opens and every event since,
+ *                                 for scrubbing through (Part 22) -> { replay }
  */
-export function analyticsRouter(ctx) {
+export function analyticsRouter(ctx, { rateLimit = true } = {}) {
   const router = Router();
+  // A replay can be thousands of events; nobody needs one every two seconds.
+  const replays = rateLimiter({ enabled: rateLimit, windowMs: 60_000, limit: 30, perUser: true });
   router.get('/releases/:id/pricing', async (req, res) => {
     const { id } = releaseIdParamSchema.parse(req.params);
     res.json({ pricing: await ctx.pricing.pricing(id) });
@@ -29,6 +35,11 @@ export function analyticsRouter(ctx) {
   router.get('/releases/:id/integrity', async (req, res) => {
     const { id } = releaseIdParamSchema.parse(req.params);
     res.json({ integrity: await ctx.pricing.integrity(id) });
+  });
+  router.get('/releases/:id/replay', replays, async (req, res) => {
+    const { id } = releaseIdParamSchema.parse(req.params);
+    const { days } = replayQuerySchema.parse(req.query);
+    res.json({ replay: await loadReplay(ctx.pool, id, { days }) });
   });
   router.get('/releases/:id/history', async (req, res) => {
     const { id } = releaseIdParamSchema.parse(req.params);

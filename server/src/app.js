@@ -90,7 +90,7 @@ export function createApp(ctx, { rateLimit = true } = {}) {
   app.use('/api', apiKeysRouter(ctx, { rateLimit }));
   app.use('/api', catalogRouter(ctx, { rateLimit }));
   app.use('/api', marketRouter(ctx));
-  app.use('/api', analyticsRouter(ctx));
+  app.use('/api', analyticsRouter(ctx, { rateLimit }));
   app.use('/api', auctionsRouter(ctx, { rateLimit }));
   app.use('/api', crateRouter(ctx, { rateLimit }));
   app.use('/api', ordersRouter(ctx, { rateLimit }));
