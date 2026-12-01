@@ -8,7 +8,10 @@
  * Words at the heart of the passwords attackers try first (from the published lists of the
  * most common leaked passwords), plus this site's own name. A password made of one of them
  * with digits or symbols around it ("Password123!", "qwerty2024") is turned away.
+ *
+ * The list is data, not logic, so mutation testing (Part 9) doesn't blank out its words.
  */
+// Stryker disable ArrayDeclaration,StringLiteral: a word list, tested by example
 const COMMON_WORDS = Object.freeze([
   'password',
   'passw0rd',
@@ -73,6 +76,7 @@ const COMMON_WORDS = Object.freeze([
   'records',
   'record',
 ]);
+// Stryker restore ArrayDeclaration,StringLiteral
 
 /** Runs along the keyboard or the number line, and their reverses. */
 const SEQUENCES = [
@@ -120,7 +124,7 @@ export function passwordProblem(password, account = {}) {
     return 'That password is a run of keys or numbers. Try a few unrelated words.';
   }
   const word = core(squeezed);
-  if (COMMON_WORDS.includes(word) || isSequence(word) || (word !== '' && isRepeated(word))) {
+  if (COMMON_WORDS.includes(word) || isSequence(word) || isRepeated(word)) {
     return 'That password is one of the first ones attackers try. Try a few unrelated words.';
   }
   const personal = [account.displayName, account.email?.split('@')[0]]

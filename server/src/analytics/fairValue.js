@@ -161,10 +161,12 @@ export function pooledGradeStep(salesByRelease) {
   for (const sales of salesByRelease.values()) {
     if (sales.length < 2) continue;
     const meanX = sales.reduce((sum, s) => sum + s.grade, 0) / sales.length;
-    const meanY = sales.reduce((sum, s) => sum + Math.log(s.priceCents), 0) / sales.length;
+    // The pressing's own price level drops out: the grade deviations sum to zero, so
+    // subtracting the mean log price from every sale wouldn't change sxy (mutation testing
+    // pointed this out, Part 9).
     for (const sale of sales) {
       sxx += (sale.grade - meanX) ** 2;
-      sxy += (sale.grade - meanX) * (Math.log(sale.priceCents) - meanY);
+      sxy += (sale.grade - meanX) * Math.log(sale.priceCents);
     }
   }
   // Like PRIOR_STRENGTH: 4 units of grade spread's worth of belief in the default.
