@@ -176,10 +176,15 @@ export class TradeService {
         );
         // A copy changing hands drops its Discogs instance id: that belonged to the old
         // owner's collection, and the buyer may have imported the same one (PROJECT.md).
+        // It drops the seller's headline and notes too: those were the seller's words in
+        // their ad ("Played twice."), not the new owner's. The grade, sleeve, flags and
+        // photos describe the record itself, so they stay.
         const { rowCount } = await client.query(
           `UPDATE copies
               SET status = 'in_crate', owner_id = $2,
-                  discogs_instance_id = CASE WHEN owner_id = $2 THEN discogs_instance_id END
+                  discogs_instance_id = CASE WHEN owner_id = $2 THEN discogs_instance_id END,
+                  headline = CASE WHEN owner_id = $2 THEN headline ELSE '' END,
+                  notes = CASE WHEN owner_id = $2 THEN notes ELSE '' END
             WHERE id = $1 AND status = 'in_trade'`,
           [row.copy_id, row[`${step.owner}_id`]],
         );
