@@ -37,7 +37,10 @@ Read this before you start a part. If a rule needs to change, change it here in 
   Never use floating-point dollars. Starting play cash is $2,000 (Part 3).
 - **Security:** passwords are hashed with scrypt; the session cookie is httpOnly and SameSite=Lax and the database
   stores only a hash of it; `sameOrigin` blocks changes sent from other websites; Helmet sets the CSP. Routes that need
-  a login use `requireUser`. Never send another user's email, and never show anyone's location.
+  a login use `requireUser`. Never send another user's email, and never show anyone's location. Part 9: a new route
+  must either use `requireUser` or be added to the public list in `server/test/security.int.test.js` (the test fails
+  otherwise); `query()` text may only paste in SCREAMING_CASE constants (lint rule `revinyl/no-sql-interpolation`);
+  new passwords go through `passwordProblem` (`shared/passwordStrength.js`).
 - **Tests:** unit tests next to the code (`*.test.js`), API tests in `server/test/*.int.test.js`. Every part adds
   tests for its rules. `npm run test:all` and `npm run lint` pass before a PR is merged.
 - **Git:** one branch and one PR per part (`nitish/part-4-market`), reviewed by the other person. Commit messages:
@@ -104,6 +107,9 @@ canvas (page "The Paper", v2 row). Reuse what's in `client/src/styles.css` inste
 | GET    | `/api/room` (your Listening Room: wallet, shelf, wanted ads, ledger, counter, value)                     | user   | 6    |
 | GET    | `/api/collection/discogs?username=` (preview a public Discogs collection)                                | user   | 6    |
 | POST   | `/api/collection/discogs` `{ username, items: [{ instanceId, grade, sleeveGrade }] }`                    | user   | 6    |
+| GET    | `/api/account/security` (your sessions by device and your recent security events)                        | user   | 9    |
+| DELETE | `/api/account/sessions/:id`; `POST /api/account/sessions/sign-out-others`                                | user   | 9    |
+| POST   | `/api/account/password` `{ currentPassword, newPassword }` (signs out every other session)               | user   | 9    |
 | GET    | `/api/wallet/statement?before=` (your cash, line by line from the ledger, with running balance)          | user   | 11   |
 | GET    | `/api/books` (reVINYL's books: issued, in wallets, in escrow, fees)                                      | anyone | 11   |
 | GET    | `/api/seller` (your level, fee, trust score, last 90 days, and what the next level needs)                | user   | 12   |
@@ -129,7 +135,7 @@ Ten parts, one per person per week. Each part's brief lives in `docs/parts/`.
 | 9    | 6   | Nitish   | Discogs collection import and the Listening Room (shelf, wanted ads, ledger)             | ✅ done |
 | 10   | 7   | Sauransh | Restart recovery, concurrency and property-based invariant tests                         | ✅ done |
 | 10   | 8   | Nitish   | Demo bots, the front page (lead record, First Shelf) and the reVINYL 30 chart            | ✅ done |
-| 11   | 9   | Sauransh | Security pass and accessibility pass (stretch: mutation testing)                         | ☐       |
+| 11   | 9   | Sauransh | Security pass and accessibility pass (stretch: mutation testing)                         | ✅ done |
 | 11   | 10  | Nitish   | Production deploy, phone layouts, README setup, demo accounts and demo script            | ✅ done |
 
 **The market engine** (added after the professor's week 10 feedback: the final project should go well beyond a

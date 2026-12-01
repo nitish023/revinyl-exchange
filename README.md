@@ -80,6 +80,8 @@ If `npm run db:up` says it can't connect to Docker, start Docker first (`colima 
 npm test                 # shared, server and browser unit tests (no database)
 npm run test:integration # the API against the test database (needs db:up)
 npm run test:all         # both
+npm run test:e2e         # browser tests in Chrome: accessibility (axe) and keyboard
+npm run test:mutation    # mutation testing (Stryker), about 40 seconds
 npm run lint
 npm run format
 npm run db:check         # check the dev database still adds up (money, holds, copies, trades)
