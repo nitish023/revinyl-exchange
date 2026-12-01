@@ -9,7 +9,13 @@ import {
   MAX_NOTES_LENGTH,
   PHOTO_TYPES,
 } from './copies.js';
-import { blankAsMissing, gradeRankSchema, idSchema, storedTextSchema } from './orders.js';
+import {
+  blankAsMissing,
+  gradeRankSchema,
+  idSchema,
+  storedTextSchema,
+  textIdSchema,
+} from './orders.js';
 
 /**
  * Active copies one person can have. Far more than a real collection on the demo, and it
@@ -40,13 +46,13 @@ export const addCopySchema = z.object({
 export const crateQuerySchema = z.object({
   releaseId: z.preprocess(
     blankAsMissing,
-    z.coerce.number().pipe(idSchema('Release ID must be a positive whole number')).optional(),
+    textIdSchema('Release ID must be a positive whole number').optional(),
   ),
 });
 
 /** A path id like /api/crate/:id. */
 export const idParamSchema = z.object({
-  id: z.coerce.number().pipe(idSchema('That id is not valid')),
+  id: textIdSchema('That id is not valid'),
 });
 
 /** /api/copies/:id/photos/:position */

@@ -78,6 +78,14 @@ export function idSchema(message) {
 }
 
 /**
+ * An id read from a URL (a path part or ?query=), so it arrives as text. Text that isn't a
+ * number gets the same message as a bad number, never Zod's "received NaN".
+ */
+export function textIdSchema(message) {
+  return z.coerce.number({ error: message }).pipe(idSchema(message));
+}
+
+/**
  * Free text we store in Postgres: trimmed, length-limited, and without NUL characters,
  * which Postgres can't store in a text column (without this they'd be a 500).
  * @param {string} name how the message names the field, e.g. "headline"
@@ -264,6 +272,6 @@ export const ordersQuerySchema = z.object({
   ),
   releaseId: z.preprocess(
     blankAsMissing,
-    z.coerce.number().pipe(idSchema('Release ID must be a positive whole number')).optional(),
+    textIdSchema('Release ID must be a positive whole number').optional(),
   ),
 });
