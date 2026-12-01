@@ -85,7 +85,10 @@ export function portfolioSeries({ userId, now, days = 90, cash, copies, trades, 
   const today = Math.floor(now / DAY_MS) * DAY_MS;
   for (let back = days - 1; back >= 0; back -= 1) {
     const dayStart = today - back * DAY_MS;
-    const end = Math.min(dayStart + DAY_MS - 1, now);
+    // Today's point is everything recorded so far. Rows are stamped by the database's clock,
+    // which can run a little ahead of this server's (Docker's VM, or Neon next to Render), so
+    // cutting today off at this server's "now" could leave out a trade made a moment ago.
+    const end = back === 0 ? Infinity : dayStart + DAY_MS - 1;
     const cashCents = ordered
       .filter((entry) => entry.at <= end)
       .reduce((sum, e) => sum + e.amountCents, 0);

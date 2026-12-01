@@ -53,6 +53,28 @@ describe('portfolioSeries (net worth over time)', () => {
     expect(at(series, 0)).toMatchObject({ holdingsCents: 5000, netWorthCents: 201_000 });
   });
 
+  it('today counts a trade the database stamped a moment after this server’s clock', () => {
+    // The database's clock runs 150ms ahead of the server's.
+    const series = portfolioSeries({
+      userId: ME,
+      now: NOW,
+      days: 3,
+      cash: [
+        { at: ago(30), amountCents: 200_000 },
+        { at: NOW + 150, amountCents: -4000 },
+      ],
+      copies: [{ id: 5, ownerId: ME, releaseId: 9, grade: 6, createdAt: ago(40), removedAt: null }],
+      trades: [{ copyId: 5, sellerId: OTHER, buyerId: ME, at: NOW + 150 }],
+      markets: market([[0, 4000]]),
+    });
+    expect(series.at(-1)).toMatchObject({
+      cashCents: 196_000,
+      holdingsCents: 4000,
+      netWorthCents: 200_000,
+    });
+    expect(at(series, 1)).toMatchObject({ cashCents: 200_000, holdingsCents: 0 });
+  });
+
   it('a copy you sell stops counting once it’s the buyer’s; a removed one once it’s gone', () => {
     const series = portfolioSeries({
       userId: ME,
