@@ -22,6 +22,8 @@ const TABLES = [
   'book_versions',
   'auctions',
   'auction_bids',
+  'login_failures',
+  'security_events',
 ];
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

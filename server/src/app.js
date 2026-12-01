@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
+import { accountRouter } from './auth/accountRoutes.js';
 import { authenticate } from './auth/middleware.js';
 import { analyticsRouter } from './analytics/routes.js';
 import { auctionsRouter } from './auctions/routes.js';
@@ -58,6 +59,7 @@ export function createApp(ctx, { rateLimit = true } = {}) {
 
   app.use('/api', authenticate(ctx.pool), sameOrigin);
   app.use('/api', authRouter(ctx, { rateLimit }));
+  app.use('/api', accountRouter(ctx, { rateLimit }));
   app.use('/api', catalogRouter(ctx, { rateLimit }));
   app.use('/api', marketRouter(ctx));
   app.use('/api', analyticsRouter(ctx));

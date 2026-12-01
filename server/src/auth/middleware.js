@@ -1,5 +1,6 @@
 import { unauthorized } from '../errors.js';
-import { findSessionUser, readCookie, SESSION_COOKIE } from './sessions.js';
+import { touchSession } from './accountSecurity.js';
+import { findSession, readCookie, SESSION_COOKIE } from './sessions.js';
 
 /**
  * Sets req.user to the logged-in user, or null. Runs on every API request.
@@ -10,7 +11,10 @@ export function authenticate(pool) {
   return async (req, _res, next) => {
     try {
       req.sessionToken = readCookie(req.get('cookie'), SESSION_COOKIE);
-      req.user = await findSessionUser(pool, req.sessionToken);
+      const session = await findSession(pool, req.sessionToken);
+      req.user = session?.user ?? null;
+      // "Last used", for the list of your sessions (Part 9).
+      if (session) await touchSession(pool, req.sessionToken, session.lastSeenAt);
       next();
     } catch (error) {
       next(error);
