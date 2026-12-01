@@ -7,8 +7,20 @@ vi.mock('../lib/api.js', async (importOriginal) => {
   const original = await importOriginal();
   return { ...original, api: { room: vi.fn(), removeCopy: vi.fn(), cancelOrder: vi.fn() } };
 });
-// The page listens for private live messages; no real WebSocket in tests.
-vi.mock('../lib/live.js', () => ({ live: { onPrivate: vi.fn(() => () => {}) } }));
+// The page listens for private live messages and the connection's status; no real
+// WebSocket in tests. statusListeners lets a test bring the connection up.
+const statusListeners = [];
+vi.mock('../lib/live.js', () => ({
+  live: {
+    status: 'connecting',
+    onPrivate: vi.fn(() => () => {}),
+    onStatus: vi.fn((listener) => {
+      statusListeners.push(listener);
+      listener('connecting');
+      return () => statusListeners.splice(statusListeners.indexOf(listener), 1);
+    }),
+  },
+}));
 // Part 5 fills tradeActions in; here a stand-in shows what the ledger hands it.
 vi.mock('../components/tradeActions.js', () => ({
   tradeActions: vi.fn(({ trade }) => {
@@ -110,12 +122,28 @@ function page() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  statusListeners.length = 0;
   session.set({ id: 1, displayName: 'alice' });
   api.room.mockResolvedValue({ room: sampleRoom() });
 });
 afterEach(() => session.set(null));
 
 describe('roomPage', () => {
+  it('loads again once the live connection is up, so nothing in between is missed', async () => {
+    page();
+    await settle();
+    expect(api.room).toHaveBeenCalledTimes(1);
+    for (const listener of [...statusListeners]) listener('live');
+    await settle();
+    expect(api.room).toHaveBeenCalledTimes(2);
+    // Staying live doesn't reload; coming back after a drop does.
+    for (const listener of [...statusListeners]) listener('live');
+    for (const listener of [...statusListeners]) listener('reconnecting');
+    for (const listener of [...statusListeners]) listener('live');
+    await settle();
+    expect(api.room).toHaveBeenCalledTimes(3);
+  });
+
   it('asks a logged-out visitor to log in', () => {
     session.set(null);
     const element = page();

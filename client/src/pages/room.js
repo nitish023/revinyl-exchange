@@ -317,8 +317,23 @@ export const roomPage = (ctx) => {
   }
 
   // A trade or order of yours changed somewhere else (another tab, a buyer): catch up.
-  const stop = live.onPrivate(() => void load());
-  ctx.signal.addEventListener('abort', stop, { once: true });
+  const stopPrivate = live.onPrivate(() => void load());
+  // Something can change between loading the room and the live connection coming up (Part
+  // 23's browser test caught a sale landing in that gap): load again once it's live, and
+  // after every reconnect, so nothing in between is missed.
+  let wasLive = live.status === 'live';
+  const stopStatus = live.onStatus((status) => {
+    if (status === 'live' && !wasLive) void load();
+    wasLive = status === 'live';
+  });
+  ctx.signal.addEventListener(
+    'abort',
+    () => {
+      stopPrivate();
+      stopStatus();
+    },
+    { once: true },
+  );
 
   void load();
   return root;
