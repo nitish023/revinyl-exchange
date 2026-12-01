@@ -6,14 +6,16 @@ import { generateKeyPairSync } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { MAX_API_KEYS } from '../../shared/index.js';
-import { signedHeaders } from '../../tools/trader/client.js';
+import { createTrader, signedHeaders } from '../../tools/trader/client.js';
+import { quoteOnce } from '../../tools/trader/marketMaker.js';
 import { createApp } from '../src/app.js';
+import { seedDemo } from '../src/db/seed.js';
 import { createTestContext, expectExchangeConsistent, resetDatabase } from './helpers.js';
 import { RELEASE, traders, VG_PLUS } from './traders.js';
 
 const ctx = createTestContext();
 const app = createApp(ctx, { rateLimit: false });
-const { signUp, listCopy, query } = traders(ctx, app);
+const { signUp, addCopy, listCopy, query } = traders(ctx, app);
 
 beforeEach(() => resetDatabase(ctx.pool));
 afterAll(async () => {
@@ -259,5 +261,42 @@ describe('signed requests', () => {
       .set('Cookie', otherCookie)
       .expect(200);
     expect(body.orders).toEqual([]);
+  });
+});
+
+describe('an outside market maker (tools/trader/marketMaker.js)', () => {
+  it('quotes a bid under fair value and an ask over it, through the API only, and leaves them be', async () => {
+    await seedDemo(ctx.pool);
+    const maker = await signUp('outsidefirm');
+    await addCopy(maker, { grade: VG_PLUS });
+    const key = await makeKey(maker);
+    const server = app.listen(0);
+    try {
+      const trader = createTrader({
+        baseUrl: `http://localhost:${server.address().port}`,
+        ...key,
+      });
+      const first = await quoteOnce(trader, { releaseId: RELEASE, grade: VG_PLUS });
+      expect(first).toHaveLength(2);
+      const [bid, ask] = first.map((line) => Number(line.match(/\$([\d.]+)/)[1]));
+      const fair = Number(
+        (
+          await request(app).get(`/api/releases/${RELEASE}/pricing`)
+        ).body.pricing.fairValue.grades.find((row) => row.grade === VG_PLUS).fair,
+      );
+      expect(bid).toBeLessThan(fair);
+      expect(ask).toBeGreaterThan(fair);
+      expect(await quoteOnce(trader, { releaseId: RELEASE, grade: VG_PLUS })).toEqual([
+        `${RELEASE}: quotes unchanged`,
+      ]);
+      const open = await query(
+        "SELECT side FROM orders WHERE user_id = $1 AND status = 'open' ORDER BY side",
+        [maker.id],
+      );
+      expect(open.map((row) => row.side)).toEqual(['ask', 'bid']);
+    } finally {
+      server.close();
+    }
+    await expectExchangeConsistent(ctx);
   });
 });
