@@ -34,7 +34,7 @@ const query = async (sql, params) => (await ctx.pool.query(sql, params)).rows;
 async function signUp(name = 'alice') {
   const response = await request(app)
     .post('/api/auth/register')
-    .send({ email: `${name}@example.com`, displayName: name, password: 'password123' })
+    .send({ email: `${name}@example.com`, displayName: name, password: 'crate digging 77' })
     .expect(201);
   const cookie = response.headers['set-cookie'][0].split(';')[0];
   return {
