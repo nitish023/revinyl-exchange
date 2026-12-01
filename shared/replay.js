@@ -43,6 +43,14 @@ export const replayQuerySchema = z.object({
  * @property {number} grade a FOR SALE ad's copy grade; a WANTED ad's minimum grade
  */
 
+/** The ad an "opened" event describes. */
+const adOf = (event) => ({
+  orderId: event[2],
+  side: event[3] === 'b' ? 'bid' : 'ask',
+  priceCents: event[4],
+  grade: event[5],
+});
+
 /** Apply one event to a book (a Map of open ads) and the running sale count. */
 function apply(book, state, event) {
   const [at, kind, id] = event;
@@ -90,6 +98,13 @@ export class Timeline {
     this.to = to;
     /** snapshots[k]: the book and sales after the first k × SNAPSHOT_EVERY events */
     this.snapshots = [];
+    /** Every ad seen, open or not, so a closing can say which ad it was. */
+    this.ads = new Map(start.map((ad) => [ad.orderId, ad]));
+    for (const event of events) {
+      if (event[1] === 'o') {
+        this.ads.set(event[2], adOf(event));
+      }
+    }
     const book = new Map(start.map((ad) => [ad.orderId, { ...ad }]));
     const state = { sales: 0, lastSale: null };
     for (let i = 0; i <= events.length; i += 1) {

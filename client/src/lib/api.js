@@ -96,6 +96,8 @@ export const api = {
   auctionBid: (auctionId, amount) =>
     request('POST', `/auctions/${auctionId}/bids`, { body: { amount } }),
   cancelAuction: (auctionId) => request('DELETE', `/auctions/${auctionId}`),
+  /** The book when the window opens and every event since (Part 22). */
+  replay: (id, signal) => request('GET', `/releases/${id}/replay`, signal ? { signal } : {}),
   /** Daily candles in VG+ terms, their stats, and the book as depth (Part 14). */
   history: (id, signal) => request('GET', `/releases/${id}/history`, signal ? { signal } : {}),
 

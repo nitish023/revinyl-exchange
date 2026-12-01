@@ -1,5 +1,6 @@
 import { appraisalSection } from '../components/appraisal.js';
 import { auctionsSection } from '../components/auctions.js';
+import { marketReplaySection } from '../components/marketReplay.js';
 import { priceAlertsSection } from '../components/priceAlerts.js';
 import { priceHistorySection } from '../components/priceHistory.js';
 import { cover } from '../components/cover.js';
@@ -230,7 +231,12 @@ export const releasePage = (ctx) => {
         if (lastSale !== null && sale !== lastSale) appraisal.refresh();
         lastSale = sale;
       };
-      replaceChildren(root, releaseView(release, market, [auctions, alerts, appraisal, history]));
+      // Part 22: the market's event log, replayed.
+      const replay = marketReplaySection({ releaseId: release.id, signal: ctx.signal });
+      replaceChildren(
+        root,
+        releaseView(release, market, [auctions, alerts, appraisal, history, replay]),
+      );
       following = followMarket(release, market, onMarket, ctx.signal);
     } catch (error) {
       if (isAbortError(error) || ctx.signal.aborted) return;
