@@ -22,6 +22,8 @@ const EVENTS = {
   wrong_password: { text: 'Wrong password tried', warn: true },
   password_changed: { text: 'Password changed', warn: false },
   signed_out_elsewhere: { text: 'Signed out other devices', warn: false },
+  api_key_created: { text: 'API key made', warn: false },
+  api_key_revoked: { text: 'API key revoked', warn: false },
 };
 
 /** "Signed in · Chrome on macOS · Dec 1, 5:51 PM" */

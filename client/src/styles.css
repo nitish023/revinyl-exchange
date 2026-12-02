@@ -2453,3 +2453,42 @@ select.input {
   font-family: var(--font-label);
   font-size: 13px;
 }
+
+/* ---------- Trading API keys (Part 21) ---------- */
+
+.room-api-keys {
+  margin-top: var(--space-section);
+}
+.api-keys-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 48px;
+  margin-top: 24px;
+  align-items: start;
+}
+.room-api-keys code,
+.api-secret code {
+  font-size: 13px;
+}
+.api-secret {
+  padding: 16px 18px;
+  border: 2px solid var(--ink);
+}
+.api-secret-warning {
+  margin: 0 0 8px;
+  color: var(--spot-red);
+  font-weight: 700;
+}
+.api-secret-key {
+  overflow-x: auto;
+  margin: 10px 0 14px;
+  padding: 10px;
+  background: rgba(30, 28, 25, 0.06);
+  font-size: 12px;
+  white-space: pre;
+}
+@media (max-width: 760px) {
+  .api-keys-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

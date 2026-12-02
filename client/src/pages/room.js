@@ -9,6 +9,7 @@ import { actionButton } from '../components/actionButton.js';
 import { cover } from '../components/cover.js';
 import { portfolioSection } from '../components/portfolio.js';
 import { accountSection } from '../components/accountSecurity.js';
+import { apiKeysSection } from '../components/apiKeys.js';
 import { roomAlertsSection } from '../components/priceAlerts.js';
 import { standingBox } from '../components/standing.js';
 import { statementSection } from '../components/statement.js';
@@ -263,6 +264,7 @@ function roomView(room, flash, done, signal) {
     roomAlertsSection({ signal }),
     portfolioSection({ signal }),
     statementSection({ signal }),
+    apiKeysSection({ signal }),
     accountSection({ signal }),
   ];
 }

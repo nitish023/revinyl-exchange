@@ -26,6 +26,8 @@ export const TABLES = [
   'security_events',
   'price_alerts',
   'notices',
+  'api_keys',
+  'api_nonces',
 ];
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

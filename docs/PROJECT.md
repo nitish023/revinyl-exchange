@@ -121,6 +121,8 @@ canvas (page "The Paper", v2 row). Reuse what's in `client/src/styles.css` inste
 | GET    | `/api/releases/:id/auctions`; `POST /api/auctions`, `/api/auctions/:id/bids`; `DELETE /api/auctions/:id`   | mixed  | 16   |
 | GET    | `/api/alerts?releaseId=`; `POST /api/alerts` `{ releaseId, kind, price, grade }`; `DELETE /api/alerts/:id` | user   | 20   |
 | GET    | `/api/notices`; `POST /api/notices/read` `{ upTo }` (what your price alerts found)                         | user   | 20   |
+| GET    | `/api/api-keys`; `POST /api/api-keys` `{ name, scopes, publicKey? }`; `DELETE /api/api-keys/:id`           | user   | 21   |
+| any    | Every user route also takes Ed25519-signed requests from a program (`X-Revinyl-*` headers)                 | key    | 21   |
 | WS     | `/ws` subscribe / unsubscribe to a pressing's market (`shared/market.js`)                                  | anyone | 4    |
 
 ## Build plan
@@ -155,3 +157,4 @@ basic marketplace). Financial ideas from StockX and real exchanges, built on the
 | 18  | Sauransh | The reVINYL 30 index (volume-weighted, divisor-adjusted) and portfolio profit and loss   | ✅ done |
 | 19  | Sauransh | Market-making bots (inventory-aware quotes around fair value) and a market simulation    | ✅ done |
 | 20  | Sauransh | Price alerts that go off once on a matching ad, and live notices                         | ✅ done |
+| 21  | Sauransh | A trading API: Ed25519-signed requests, replay protection, scoped keys, an outside bot   | ✅ done |

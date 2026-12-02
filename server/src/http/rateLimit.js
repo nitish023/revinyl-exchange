@@ -18,8 +18,11 @@ export function rateLimiter({ enabled, windowMs, limit, perUser = false }) {
     limit,
     ...(perUser
       ? {
-          keyGenerator: (req) =>
-            req.user ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip ?? '')}`,
+          // Part 21: each API key has its own allowance, apart from its owner's browser.
+          keyGenerator: (req) => {
+            if (req.apiKey) return `key:${req.apiKey.id}`;
+            return req.user ? `user:${req.user.id}` : `ip:${ipKeyGenerator(req.ip ?? '')}`;
+          },
         }
       : {}),
     standardHeaders: 'draft-8',
