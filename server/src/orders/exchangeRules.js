@@ -289,6 +289,32 @@ const RULES = {
     describe: (row) =>
       `Wanted ad ${row.bid_id} and FOR SALE ad ${row.ask_id} are both open but should have traded.`,
   },
+  // Part 22: replaying the event log gives the market as it is: every ad opened once, and
+  // closed once (the way it ended) unless it's still up, and every sale logged once.
+  eventLog: {
+    sql: `SELECT 'order' AS what, o.id,
+                 count(*) FILTER (WHERE e.kind = 'opened')::int AS opened,
+                 count(*) FILTER (WHERE e.kind = 'closed')::int AS closed,
+                 bool_and(e.kind <> 'closed' OR e.reason = o.status) AS same_ending
+            FROM orders o
+            LEFT JOIN market_events e ON e.order_id = o.id
+           GROUP BY o.id, o.status
+          HAVING count(*) FILTER (WHERE e.kind = 'opened') <> 1
+              OR count(*) FILTER (WHERE e.kind = 'closed') <> (CASE WHEN o.status = 'open' THEN 0 ELSE 1 END)
+              OR NOT coalesce(bool_and(e.kind <> 'closed' OR e.reason = o.status), true)
+          UNION ALL
+          SELECT 'trade', t.id, count(e.seq)::int, 0, true
+            FROM trades t
+            LEFT JOIN market_events e ON e.trade_id = t.id AND e.kind = 'traded'
+           GROUP BY t.id
+          HAVING count(e.seq) <> 1
+           ORDER BY what, id LIMIT ${MAX_EXAMPLES}`,
+    describe: (row) =>
+      row.what === 'trade'
+        ? `Trade ${row.id} is in the event log ${row.opened} times.`
+        : `Order ${row.id} opened ${row.opened} and closed ${row.closed} times in the event log` +
+          (row.same_ending === false ? ', ending differently from the order.' : '.'),
+  },
   // Part 20: an alert that went off told its owner exactly once, about an ad that matched it.
   alertNotices: {
     sql: `SELECT a.id, count(n.id)::int AS notices,

@@ -82,7 +82,7 @@ export function createTestContext() {
 /** Empty every table between tests (keeps the schema). */
 export async function resetDatabase(pool) {
   await pool.query(`TRUNCATE users, sessions, releases, copies, copy_photos, orders, trades, auctions, auction_bids,
-     login_failures, price_alerts, notices, api_keys
+     login_failures, price_alerts, notices, api_keys, market_events
      RESTART IDENTITY CASCADE`);
 }
 

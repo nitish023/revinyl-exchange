@@ -150,7 +150,8 @@ describe('the exchange rules (findBrokenRules)', () => {
       (s) => ['UPDATE copies SET owner_id = $2 WHERE id = $1', [s.waiting.copy.id, s.cy.id]],
     ],
     [
-      'filledOrders',
+      // Part 22: the event log recorded it as cancelled, so it notices the rewrite too.
+      'filledOrders eventLog',
       'a cancelled order is marked filled with no trade',
       (s) => [`UPDATE orders SET status = 'filled' WHERE id = $1`, [s.cancelled.id]],
     ],
@@ -171,6 +172,16 @@ describe('the exchange rules (findBrokenRules)', () => {
         `UPDATE orders SET created_at = now() - interval '2 days', expires_at = now() - interval '1 hour'
           WHERE id = $1`,
         [s.forSale.order.id],
+      ],
+    ],
+    [
+      // The held cash isn't released either: a hand-made cancel misses both.
+      'holds eventLog',
+      'a wanted ad is taken down behind the event log’s back',
+      (s) => [
+        `ALTER TABLE orders DISABLE TRIGGER market_events_order_closed;
+         UPDATE orders SET status = 'cancelled', closed_at = now() WHERE id = ${s.wanted.id};
+         ALTER TABLE orders ENABLE TRIGGER market_events_order_closed`,
       ],
     ],
   ])('%s catches it when %s', async (rules, _what, breakIt) => {

@@ -26,6 +26,9 @@ Read this before you start a part. If a rule needs to change, change it here in 
 - **Imported copies:** `copies.discogs_instance_id` ties an imported copy to its owner's Discogs collection, and only
   one active copy per owner may have each instance id (migration 005). Whenever a copy changes owner (a trade
   completes, Part 5), set `discogs_instance_id` to NULL in the same update: it belonged to the old owner's collection.
+- **Market event log** (Part 22): triggers on `orders` and `trades` write `market_events`; never write it yourself, and
+  never change an order's status except from `open` (the log records only that change). The `eventLog` exchange rule
+  checks it.
 - **Live updates:** after a commit that changes a pressing's market, call `ctx.live.marketChanged(releaseId)`, and
   `ctx.live.notifyUser(userId, message)` for private changes. Never before the commit.
 - **Database:** plain SQL with `$1` parameters, never string-built SQL. A schema change is a new numbered file in
@@ -115,6 +118,7 @@ canvas (page "The Paper", v2 row). Reuse what's in `client/src/styles.css` inste
 | GET    | `/api/seller` (your level, fee, trust score, last 90 days, and what the next level needs)                  | user   | 12   |
 | GET    | `/api/releases/:id/pricing` (fair value per grade with 80% ranges, and the time-to-sale model)             | anyone | 13   |
 | GET    | `/api/releases/:id/history` (daily candles in VG+ terms, volatility, 30-day change, book per grade)        | anyone | 14   |
+| GET    | `/api/releases/:id/replay?days=` (the book when the window opens and every event since)                    | anyone | 22   |
 | GET    | `/api/releases/:id/integrity` (sales set aside: possible wash trades with reasons, and outliers)           | anyone | 17   |
 | GET    | `/api/index` (the reVINYL 30) and `/api/portfolio` (your holdings, cost basis and gains)                   | mixed  | 18   |
 | GET    | `/api/front` (the lead record, the First Shelf and the newest WANTED ads)                                  | anyone | 8    |
@@ -158,3 +162,4 @@ basic marketplace). Financial ideas from StockX and real exchanges, built on the
 | 19  | Sauransh | Market-making bots (inventory-aware quotes around fair value) and a market simulation    | ✅ done |
 | 20  | Sauransh | Price alerts that go off once on a matching ad, and live notices                         | ✅ done |
 | 21  | Sauransh | A trading API: Ed25519-signed requests, replay protection, scoped keys, an outside bot   | ✅ done |
+| 22  | Sauransh | An append-only market event log, checked against the book, and market replay             | ✅ done |

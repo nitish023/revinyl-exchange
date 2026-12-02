@@ -29,6 +29,7 @@ const PUBLIC = [
   'GET /releases/:id/market',
   'GET /releases/:id/pricing',
   'GET /releases/:id/history',
+  'GET /releases/:id/replay',
   'GET /releases/:id/integrity',
   'GET /releases/:id/auctions',
   'GET /auctions/:id',
