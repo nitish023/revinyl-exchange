@@ -59,6 +59,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser tests (accessibility and the full flows, in Chromium)
         run: npm run test:e2e
+      - name: Load test (20 traders at once, then every rule and the event log checked)
+        run: npm run test:load -- --traders 20 --seconds 10
       - name: Keep the browser test report if anything failed
         if: failure()
         uses: actions/upload-artifact@v4

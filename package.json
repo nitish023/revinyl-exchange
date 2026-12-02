@@ -27,7 +27,8 @@
     "format": "prettier --write .",
     "test:e2e": "playwright test",
     "test:mutation": "stryker run",
-    "trader": "node tools/trader/marketMaker.js"
+    "trader": "node tools/trader/marketMaker.js",
+    "test:load": "node tools/load/loadTest.js"
   },
   "dependencies": {
     "@fontsource/league-gothic": "^5.3.0",
