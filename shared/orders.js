@@ -150,11 +150,17 @@ export function validateOrder(order) {
   return orderSchema.parse(order);
 }
 
-/** A price typed by a person ("40.50"), read into whole cents and range-checked. */
-const priceText = z
-  .string({ error: 'Enter a price like 40.50' })
-  .transform((text) => parseDollars(text))
-  .pipe(priceCentsSchema);
+/**
+ * A price typed by a person ("40.50"), read into whole cents and range-checked. `message` is
+ * what to say when it's missing ("Enter a reserve like 20.00").
+ */
+export function priceTextSchema(message = 'Enter a price like 40.50') {
+  return z
+    .string({ error: message })
+    .transform((text) => parseDollars(text))
+    .pipe(priceCentsSchema);
+}
+const priceText = priceTextSchema();
 
 /** How long an ad may run before it expires on its own (Part 15). null: until cancelled. */
 export const EXPIRY_DAYS = Object.freeze([7, 30, 60, 90]);

@@ -16,3 +16,4 @@ export * from './pricing.js';
 export * from './trades.js';
 export * from './validation.js';
 export * from './passwordStrength.js';
+export * from './alerts.js';

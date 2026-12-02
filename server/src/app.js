@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
+import { alertsRouter } from './alerts/routes.js';
 import { accountRouter } from './auth/accountRoutes.js';
 import { authenticate } from './auth/middleware.js';
 import { analyticsRouter } from './analytics/routes.js';
@@ -88,6 +89,7 @@ export function createApp(ctx, { rateLimit = true } = {}) {
   app.use('/api', ledgerRouter(ctx));
   app.use('/api', sellersRouter(ctx));
   app.use('/api', frontRouter(ctx));
+  app.use('/api', alertsRouter(ctx, { rateLimit }));
   app.use('/api', (_req, _res, next) => next(notFound('Endpoint')));
 
   if (ctx.config.isProduction && existsSync(CLIENT_DIST)) {

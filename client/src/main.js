@@ -13,10 +13,13 @@ import '@fontsource/old-standard-tt/700.css';
 import './styles.css';
 import { masthead, siteFooter } from './components/masthead.js';
 import { h, replaceChildren } from './dom.js';
+import { noticeText } from '../../shared/index.js';
 import { live } from './lib/live.js';
+import { noticeCount } from './lib/notices.js';
 import { loginPage, registerPage } from './pages/auth.js';
 import { homePage } from './pages/home.js';
 import { notFoundPage } from './pages/notFound.js';
+import { noticesPage } from './pages/notices.js';
 import { releasePage } from './pages/release.js';
 import { roomPage } from './pages/room.js';
 import { roomImportPage } from './pages/roomImport.js';
@@ -32,6 +35,7 @@ const PAGES = {
   register: registerPage,
   room: roomPage,
   roomImport: roomImportPage,
+  notices: noticesPage,
   // Old links to Your Crate open the Listening Room, which replaced it.
   crate: (ctx) => {
     queueMicrotask(() => ctx.navigate('/room', { replace: true }));
@@ -80,12 +84,34 @@ router.onChange((url) => {
   lastPath = url.pathname;
 });
 
+/**
+ * Part 20: while you're logged in, count your unread notices and hear new ones live (and
+ * say them out loud for screen readers). Logged out, there's nothing to listen for.
+ */
+let stopNotices = null;
+function followNotices(user) {
+  stopNotices?.();
+  stopNotices = null;
+  if (!user) {
+    noticeCount.set(0);
+    return;
+  }
+  void noticeCount.load();
+  stopNotices = live.onPrivate((message) => {
+    if (message.type !== 'notice') return;
+    noticeCount.arrived(message.notice);
+    pageAnnouncer.textContent = noticeText(message.notice);
+  });
+}
+
 await session.load();
 // The live connection knows who you are from the cookie it opened with.
 let lastUserId = session.user?.id ?? null;
+followNotices(session.user);
 session.subscribe((user) => {
   if ((user?.id ?? null) === lastUserId) return;
   lastUserId = user?.id ?? null;
   live.reconnect();
+  followNotices(user);
 });
 router.start();

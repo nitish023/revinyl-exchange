@@ -139,6 +139,19 @@ export const api = {
   /** { currentPassword, newPassword }: every other session is signed out. */
   changePassword: (input) => request('POST', '/account/password', { body: input }),
 
+  /** Your price alerts (Part 20), or one pressing's. */
+  alerts: (releaseId, signal) =>
+    request(
+      'GET',
+      releaseId ? `/alerts?releaseId=${releaseId}` : '/alerts',
+      signal ? { signal } : {},
+    ),
+  /** { releaseId, kind, price, grade }: comes back "triggered" if a matching ad is already up. */
+  createAlert: (input) => request('POST', '/alerts', { body: input }),
+  cancelAlert: (alertId) => request('DELETE', `/alerts/${alertId}`),
+  notices: (signal) => request('GET', '/notices', signal ? { signal } : {}),
+  readNotices: (upTo) => request('POST', '/notices/read', { body: { upTo } }),
+
   room: (signal) => request('GET', '/room', signal ? { signal } : {}),
   /** One page of your cash statement, newest first; `before` pages back from a journal id. */
   statement: (before, signal) =>

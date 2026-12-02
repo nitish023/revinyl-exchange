@@ -24,6 +24,8 @@ export const TABLES = [
   'auction_bids',
   'login_failures',
   'security_events',
+  'price_alerts',
+  'notices',
 ];
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

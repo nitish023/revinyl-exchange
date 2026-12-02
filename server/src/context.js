@@ -2,6 +2,7 @@
  * Everything the routes share: settings, the database pool and services.
  * Tests build their own context with a fake Discogs (server/test/helpers.js).
  */
+import { AlertService } from './alerts/alertService.js';
 import { PricingService } from './analytics/pricingService.js';
 import { AuctionService } from './auctions/auctionService.js';
 import { BotService } from './bots/botService.js';
@@ -29,6 +30,7 @@ import { TradeService } from './trades/tradeService.js';
  * @property {PricingService} pricing fair value per grade and the chance of selling (Part 13)
  * @property {AuctionService} auctions sealed-bid second-price auctions (Part 16)
  * @property {BotService} bots the market-making bots (Part 19)
+ * @property {AlertService} alerts price alerts and notices (Part 20)
  */
 
 /** @param {import('./config.js').Config} config @returns {AppContext} */
@@ -69,5 +71,6 @@ export function createContext(config) {
     pricing,
     auctions: new AuctionService({ pool, live }),
     bots: new BotService({ pool, orders, trades, pricing }),
+    alerts: new AlertService({ pool, live, catalog }),
   };
 }

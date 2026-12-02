@@ -12,6 +12,7 @@ const ROUTES = [
   { name: 'register', pattern: /^\/register\/?$/ },
   { name: 'room', pattern: /^\/room\/?$/ },
   { name: 'roomImport', pattern: /^\/room\/import\/?$/ },
+  { name: 'notices', pattern: /^\/notices\/?$/ },
   // The old Your Crate page lives on in the Listening Room.
   { name: 'crate', pattern: /^\/crate\/?$/ },
 ];

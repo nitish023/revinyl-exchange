@@ -289,6 +289,20 @@ const RULES = {
     describe: (row) =>
       `Wanted ad ${row.bid_id} and FOR SALE ad ${row.ask_id} are both open but should have traded.`,
   },
+  // Part 20: an alert that went off told its owner exactly once, about an ad that matched it.
+  alertNotices: {
+    sql: `SELECT a.id, count(n.id)::int AS notices,
+                 bool_and(n.user_id = a.user_id AND n.order_id = a.triggered_order_id) AS same
+            FROM price_alerts a
+            LEFT JOIN notices n ON n.alert_id = a.id
+           GROUP BY a.id
+          HAVING count(n.id) <> (CASE WHEN a.status = 'triggered' THEN 1 ELSE 0 END)
+              OR NOT coalesce(bool_and(n.user_id = a.user_id AND n.order_id = a.triggered_order_id), true)
+           ORDER BY a.id LIMIT ${MAX_EXAMPLES}`,
+    describe: (row) =>
+      `Price alert ${row.id} has ${row.notices} notices` +
+      (row.same === false ? ', not about the ad that triggered it.' : '.'),
+  },
 };
 
 /**

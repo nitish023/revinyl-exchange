@@ -11,7 +11,7 @@
  * this for every combination of rival bids).
  */
 import { z } from 'zod';
-import { idSchema, parseDollars, priceCentsSchema } from './orders.js';
+import { idSchema, priceTextSchema } from './orders.js';
 
 /** How long an auction can run. */
 export const AUCTION_DAYS = Object.freeze([1, 3, 7]);
@@ -39,16 +39,10 @@ export function settleAuction(bids, reserveCents) {
   return { winner, priceCents: Math.max(reserveCents, runnerUp?.amountCents ?? reserveCents) };
 }
 
-const priceText = (message) =>
-  z
-    .string({ error: message })
-    .transform((text) => parseDollars(text))
-    .pipe(priceCentsSchema);
-
 /** POST /api/auctions: put a copy up. */
 export const startAuctionSchema = z.object({
   copyId: idSchema('Pick the copy to auction'),
-  reserve: priceText('Enter a reserve like 20.00'),
+  reserve: priceTextSchema('Enter a reserve like 20.00'),
   days: z
     .number({ error: 'Pick how long the auction runs' })
     .refine((days) => AUCTION_DAYS.includes(days), 'Pick how long the auction runs'),
@@ -56,5 +50,5 @@ export const startAuctionSchema = z.object({
 
 /** POST /api/auctions/:id/bids: a sealed bid, or a higher one to replace yours. */
 export const auctionBidSchema = z.object({
-  amount: priceText('Enter your bid like 40.00'),
+  amount: priceTextSchema('Enter your bid like 40.00'),
 });

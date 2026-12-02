@@ -63,6 +63,7 @@ test.describe('logged in', () => {
     ['the Listening Room', '/room'],
     ['bringing in a Discogs collection', '/room/import'],
     ['a pressing, with the ad forms', '/release/249504'],
+    ['your notices', '/notices'],
   ]) {
     test(`${name} has no WCAG 2.2 AA problems`, async ({ page }) => {
       await page.goto(path);

@@ -9,6 +9,7 @@ import { actionButton } from '../components/actionButton.js';
 import { cover } from '../components/cover.js';
 import { portfolioSection } from '../components/portfolio.js';
 import { accountSection } from '../components/accountSecurity.js';
+import { roomAlertsSection } from '../components/priceAlerts.js';
 import { standingBox } from '../components/standing.js';
 import { statementSection } from '../components/statement.js';
 import { emptyState, errorState, loadingState } from '../components/states.js';
@@ -259,6 +260,7 @@ function roomView(room, flash, done, signal) {
     standingBox({ signal }),
     shelfSection(room, done),
     h('div', { class: 'room-columns' }, wantedSection(room, done), ledgerSection(room, done)),
+    roomAlertsSection({ signal }),
     portfolioSection({ signal }),
     statementSection({ signal }),
     accountSection({ signal }),
