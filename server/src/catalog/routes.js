@@ -13,7 +13,15 @@ export function catalogRouter(ctx, options) {
     res.json(await ctx.catalog.search(q, page, filters));
   });
 
-  router.get('/releases/:id', async (req, res) => {
+  // A pressing we haven't cached costs a Discogs request too (Part 9).
+  const lookupLimiter = rateLimiter({
+    enabled: options.rateLimit,
+    windowMs: 60_000,
+    limit: 120,
+    perUser: true,
+  });
+
+  router.get('/releases/:id', lookupLimiter, async (req, res) => {
     const { id } = releaseIdParamSchema.parse(req.params);
     res.json({ release: await ctx.catalog.getRelease(id) });
   });

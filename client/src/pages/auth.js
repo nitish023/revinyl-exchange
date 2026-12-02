@@ -75,7 +75,7 @@ export const registerPage = (ctx) => {
         label: 'Password',
         type: 'password',
         autocomplete: 'new-password',
-        hint: 'At least 8 characters.',
+        hint: 'At least 8 characters. A few unrelated words work well.',
       },
     ],
     onSubmit: async (values) => {

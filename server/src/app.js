@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
+import { accountRouter } from './auth/accountRoutes.js';
 import { authenticate } from './auth/middleware.js';
 import { analyticsRouter } from './analytics/routes.js';
 import { auctionsRouter } from './auctions/routes.js';
@@ -15,6 +16,7 @@ import { collectionRouter } from './collection/routes.js';
 import { crateRouter } from './crate/routes.js';
 import { errorHandler, notFound } from './errors.js';
 import { frontRouter } from './front/routes.js';
+import { rateLimiter } from './http/rateLimit.js';
 import { sameOrigin } from './http/sameOrigin.js';
 import { ledgerRouter } from './ledger/routes.js';
 import { marketRouter } from './market/routes.js';
@@ -46,6 +48,11 @@ export function createApp(ctx, { rateLimit = true } = {}) {
       },
     }),
   );
+  // Part 9: no camera, microphone, location or payment APIs for anything on our pages.
+  app.use((_req, res, next) => {
+    res.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    next();
+  });
   app.use(express.json({ limit: '10kb' }));
 
   app.get('/api/health', async (_req, res) => {
@@ -56,8 +63,19 @@ export function createApp(ctx, { rateLimit = true } = {}) {
     res.status(database ? 200 : 503).json({ ok: database, database });
   });
 
+  // Part 9: API answers are about one person (wallets, sessions) or change by the second
+  // (the market), so no browser or proxy may keep a copy. A route can say otherwise: ad
+  // photos do.
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api', authenticate(ctx.pool), sameOrigin);
+  // A ceiling for any one visitor across the whole API, well above what a person clicking
+  // around needs: the routes that write or cost something have tighter limits of their own.
+  app.use('/api', rateLimiter({ enabled: rateLimit, windowMs: 60_000, limit: 600, perUser: true }));
   app.use('/api', authRouter(ctx, { rateLimit }));
+  app.use('/api', accountRouter(ctx, { rateLimit }));
   app.use('/api', catalogRouter(ctx, { rateLimit }));
   app.use('/api', marketRouter(ctx));
   app.use('/api', analyticsRouter(ctx));

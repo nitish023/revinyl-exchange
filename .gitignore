@@ -4,3 +4,11 @@ client/dist/
 *.log
 .DS_Store
 coverage/
+
+# Browser test output (Part 9)
+playwright-report/
+test-results/
+
+# Mutation testing (Part 9)
+.stryker-tmp/
+reports/

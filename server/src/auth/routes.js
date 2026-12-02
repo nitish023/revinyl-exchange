@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { loginSchema, registerSchema } from '../../../shared/index.js';
 import { AppError } from '../errors.js';
 import { rateLimiter } from '../http/rateLimit.js';
+import { clipUserAgent, recordSecurityEvent, throttledLogin } from './accountSecurity.js';
 import { DUMMY_HASH, verifyPassword } from './passwords.js';
 import {
   createSession,
@@ -24,15 +25,17 @@ export function authRouter(ctx, { rateLimit }) {
   const tries = rateLimiter({ enabled: rateLimit, windowMs: 15 * 60_000, limit: 10 });
   const secure = ctx.config.isProduction;
 
-  async function startSession(res, user) {
-    const { token, expiresAt } = await createSession(ctx.pool, user.id);
+  async function startSession(req, res, user) {
+    const userAgent = clipUserAgent(req.get('user-agent'));
+    const { token, expiresAt } = await createSession(ctx.pool, user.id, { userAgent });
     res.cookie(SESSION_COOKIE, token, sessionCookieOptions(secure, expiresAt));
   }
 
   router.post('/auth/register', tries, async (req, res) => {
     const input = registerSchema.parse(req.body ?? {});
     const user = await registerUser(ctx.pool, input);
-    await startSession(res, user);
+    await startSession(req, res, user);
+    await recordSecurityEvent(ctx.pool, user.id, 'signed_in', req.get('user-agent'));
     res.status(201).json({ user });
   });
 
@@ -40,12 +43,19 @@ export function authRouter(ctx, { rateLimit }) {
     const { email, password } = loginSchema.parse(req.body ?? {});
     const found = await findUserByEmail(ctx.pool, email);
     // Check a password either way, so a missing account takes as long as a wrong password.
-    const ok = await verifyPassword(password, found?.passwordHash ?? DUMMY_HASH);
-    if (!found || !ok) {
+    // Part 9: each email also has its own limit on wrong passwords, wherever they come from.
+    const ok = await throttledLogin(ctx.pool, email, async () => {
+      const matches = await verifyPassword(password, found?.passwordHash ?? DUMMY_HASH);
+      return Boolean(found) && matches;
+    });
+    const userAgent = req.get('user-agent');
+    if (!ok) {
+      if (found) await recordSecurityEvent(ctx.pool, found.id, 'wrong_password', userAgent);
       throw new AppError(401, 'BAD_LOGIN', 'That email and password don’t match');
     }
     const user = { id: found.id, email: found.email, displayName: found.displayName };
-    await startSession(res, user);
+    await startSession(req, res, user);
+    await recordSecurityEvent(ctx.pool, user.id, 'signed_in', userAgent);
     res.json({ user });
   });
 

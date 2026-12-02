@@ -10,7 +10,7 @@ export default defineConfig({
       {
         test: {
           name: 'unit',
-          include: ['shared/**/*.test.js', 'server/src/**/*.test.js'],
+          include: ['shared/**/*.test.js', 'server/src/**/*.test.js', 'tools/**/*.test.js'],
           environment: 'node',
         },
       },
@@ -28,6 +28,9 @@ export default defineConfig({
           environment: 'node',
           globalSetup: ['server/test/globalSetup.js'],
           fileParallelism: false,
+          // Each test signs traders up (scrypt on purpose slow) and makes real requests; a
+          // busy laptop or a shared CI machine can take well over the default 5 seconds.
+          testTimeout: 20_000,
         },
       },
     ],

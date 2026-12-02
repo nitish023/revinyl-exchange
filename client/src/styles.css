@@ -86,6 +86,27 @@ img {
   outline-offset: 3px;
 }
 
+/* Part 9: off screen until a keyboard user tabs to it, then pinned to the top left. */
+.skip-link {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-label);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+/* The page area takes focus on a page change only so screen readers start there. */
+.outlet:focus {
+  outline: none;
+}
+
 ::selection {
   background: var(--ink);
   color: var(--paper);
@@ -2292,4 +2313,61 @@ select.input {
   .ad.is-new {
     animation: none;
   }
+}
+
+/* ---------- Your account (Part 9) ---------- */
+
+.room-account {
+  margin-top: var(--space-section);
+}
+.security-warning {
+  margin: 18px 0 0;
+  padding: 12px 16px;
+  border: 2px solid var(--spot-red);
+  color: var(--spot-red);
+  font-family: var(--font-head);
+  font-style: italic;
+  font-size: 16px;
+}
+.security-here {
+  font-family: var(--font-label);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.security-others {
+  margin-top: 14px;
+}
+.room-account h3 {
+  margin: 32px 0 0;
+}
+.security-events {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-head);
+  font-size: 15px;
+}
+.security-events li {
+  padding: 8px 0;
+  border-bottom: 1px dotted var(--rule-dotted);
+}
+.security-events li.is-warning {
+  color: var(--spot-red);
+}
+.security-password {
+  margin-top: 32px;
+  max-width: 420px;
+}
+.security-password summary {
+  cursor: pointer;
+  font-family: var(--font-label);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.security-password form {
+  margin-top: 16px;
 }

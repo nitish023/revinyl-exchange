@@ -19,33 +19,46 @@ export const sessionIdFor = (token) => hashToken(token);
 /**
  * @param {import('pg').Pool | import('pg').PoolClient} db
  * @param {number} userId
+ * @param {{ userAgent?: string, now?: Date }} [options] the browser it's for (Part 9 lists
+ *   sessions by device)
  * @returns {Promise<{ token: string, expiresAt: Date }>}
  */
-export async function createSession(db, userId, now = new Date()) {
+export async function createSession(db, userId, { userAgent = '', now = new Date() } = {}) {
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * DAY_MS);
-  await db.query('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)', [
-    hashToken(token),
-    userId,
-    expiresAt,
-  ]);
+  await db.query(
+    `INSERT INTO sessions (token_hash, user_id, expires_at, user_agent, created_at, last_seen_at)
+     VALUES ($1, $2, $3, $4, $5, $5)`,
+    [hashToken(token), userId, expiresAt, userAgent.slice(0, 300), now],
+  );
   // Tidy up: expired sessions are useless, so drop this user's old ones.
   await db.query('DELETE FROM sessions WHERE user_id = $1 AND expires_at <= $2', [userId, now]);
   return { token, expiresAt };
 }
 
-/** The logged-in user for a cookie token, or null if it's unknown or expired. */
-export async function findSessionUser(db, token, now = new Date()) {
+/**
+ * The session for a cookie token: its user and when it was last used, or null if the token
+ * is unknown or expired.
+ * @returns {Promise<{ user: import('../../../shared/auth.js').User, lastSeenAt: Date } | null>}
+ */
+export async function findSession(db, token, now = new Date()) {
   if (!token || token.length > 100) return null;
   const { rows } = await db.query(
-    `SELECT u.id, u.email, u.display_name
+    `SELECT u.id, u.email, u.display_name, s.last_seen_at
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = $1 AND s.expires_at > $2`,
     [hashToken(token), now],
   );
-  return rows[0]
-    ? { id: Number(rows[0].id), email: rows[0].email, displayName: rows[0].display_name }
-    : null;
+  if (!rows[0]) return null;
+  return {
+    user: { id: Number(rows[0].id), email: rows[0].email, displayName: rows[0].display_name },
+    lastSeenAt: rows[0].last_seen_at,
+  };
+}
+
+/** The logged-in user for a cookie token, or null if it's unknown or expired. */
+export async function findSessionUser(db, token, now = new Date()) {
+  return (await findSession(db, token, now))?.user ?? null;
 }
 
 /**

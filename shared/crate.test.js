@@ -93,6 +93,15 @@ describe('query and path schemas', () => {
     expect(idParamSchema.safeParse({ id: '1.5' }).success).toBe(false);
   });
 
+  it('answers text that isn’t a number in our words, not the validator’s', () => {
+    expect(crateQuerySchema.safeParse({ releaseId: 'abc' }).error.issues[0].message).toBe(
+      'Release ID must be a positive whole number',
+    );
+    expect(idParamSchema.safeParse({ id: 'abc' }).error.issues[0].message).toBe(
+      'That id is not valid',
+    );
+  });
+
   it('only has photo positions 1 to 6', () => {
     expect(photoParamSchema.parse({ id: '3', position: '6' })).toEqual({ id: 3, position: 6 });
     expect(photoParamSchema.safeParse({ id: '3', position: '0' }).success).toBe(false);

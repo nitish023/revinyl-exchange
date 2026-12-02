@@ -161,6 +161,25 @@ describe('standingOf: a seller’s level', () => {
     expect(standingOf(record(80, 900_000)).next).toBeNull();
   });
 
+  it('volume alone can’t buy a level: two big sales are still level 1', () => {
+    expect(standingOf(record(2, 500_000)).level).toBe(1);
+    expect(standingOf(record(9, 500_000)).level).toBe(2);
+  });
+
+  it('says how far off the next level is, counting what the seller has already done', () => {
+    expect(standingOf(record(1, 4_000)).next).toEqual({
+      level: 2,
+      salesNeeded: 2,
+      volumeNeededCents: 6_000,
+      reliabilityNeeded: 0,
+    });
+    // 50 out of 50 is reliable enough for level 5 already (0.93), so it isn't mentioned;
+    // 30 out of 30 isn't yet (0.89).
+    const atTheBar = { sales90: 30, volume90Cents: 200_000, completed: 50, refunded: 0 };
+    expect(standingOf(atTheBar).next.reliabilityNeeded).toBe(0);
+    expect(standingOf({ ...atTheBar, completed: 30 }).next.reliabilityNeeded).toBe(0.9);
+  });
+
   it('levels and fees step down together', () => {
     const fees = SELLER_LEVELS.map((tier) => tier.transactionFeeBps);
     expect(fees).toEqual([...fees].sort((a, b) => b - a));
@@ -184,5 +203,15 @@ it('explains the trust score to the seller', () => {
   expect(trustScoreText({ completed: 3, refunded: 0 })).toBe(
     'Trust score 44 out of 100: from 3 completed and 0 refunded sales, we’re 95% sure at ' +
       'least 44% of your sales go through. It rises as your record grows.',
+  );
+  expect(trustScoreText({ completed: 1, refunded: 0 })).toMatch(
+    /from 1 completed and 0 refunded sale,/,
+  );
+  expect(trustScoreText({ completed: 2, refunded: 1 })).toMatch(/refunded sales,/);
+});
+
+it('says what was wrong when rounding is given something that isn’t whole cents', () => {
+  expect(() => roundHalfEven(1.5, 2)).toThrow(
+    'roundHalfEven needs whole numbers a >= 0 and b > 0 (got 1.5, 2)',
   );
 });

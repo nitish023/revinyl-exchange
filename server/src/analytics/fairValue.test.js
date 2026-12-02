@@ -86,6 +86,96 @@ describe('fitFairValue', () => {
     expect(at(VG_PLUS, fair).fairCents).toBeLessThan(4050);
   });
 
+  // The tests below came from mutation testing (Part 9): each pins down a piece of the math
+  // that a deliberate mistake used to slip past.
+
+  it('fits the line that makes the weighted error plus the pull to the prior smallest', () => {
+    // Dear records, so reading a back from a price rounded to the cent loses almost nothing.
+    const sales = [
+      { grade: 4, priceCents: 220_000, at: NOW },
+      { grade: 6, priceCents: 350_000, at: NOW - 10 * DAY },
+      { grade: 7, priceCents: 410_000, at: NOW - 40 * DAY },
+      { grade: 8, priceCents: 630_000, at: NOW - 5 * DAY },
+    ];
+    const priorStep = 0.2;
+    const fair = fitFairValue(sales, { now: NOW, priorStep });
+    const a = Math.log(at(VG_PLUS, fair).fairCents);
+    const b = fair.gradeStep;
+    // What the fit minimises: each sale's squared miss, weighted by age, plus 2 sales' worth
+    // of pull of b towards the market's premium.
+    const cost = (a0, b0) =>
+      sales.reduce((sum, sale) => {
+        const w = 0.5 ** ((NOW - sale.at) / DAY / 30);
+        return sum + w * (Math.log(sale.priceCents) - a0 - b0 * (sale.grade - VG_PLUS)) ** 2;
+      }, 0) +
+      2 * (b0 - priorStep) ** 2;
+    for (const [da, db] of [
+      [0.001, 0],
+      [-0.001, 0],
+      [0, 0.001],
+      [0, -0.001],
+    ]) {
+      expect(cost(a + da, b + db)).toBeGreaterThan(cost(a, b));
+    }
+  });
+
+  it('when better copies sold for less, prices every grade at the (weighted) average', () => {
+    const sales = [
+      { grade: 5, priceCents: 5000, at: NOW },
+      { grade: 7, priceCents: 3000, at: NOW },
+    ];
+    const fair = fitFairValue(sales, { now: NOW, priorStep: 0 });
+    expect(fair.gradeStep).toBe(0);
+    // e^((ln 50 + ln 30) / 2) = √1500 = $38.73, for every grade.
+    expect(new Set(fair.grades.map((row) => row.fairCents))).toEqual(new Set([3873]));
+  });
+
+  it('is surest at the grades that actually sold', () => {
+    const sales = [8, 8, 8, 8, 8].map((grade, i) => ({
+      grade,
+      priceCents: 6000 + i * 50,
+      at: NOW,
+    }));
+    const fair = fitFairValue(sales, { now: NOW });
+    const width = (grade) => Math.log(at(grade, fair).highCents / at(grade, fair).lowCents);
+    expect(width(8)).toBeLessThan(width(6));
+    expect(width(6)).toBeLessThan(width(4));
+  });
+
+  it('blends the spread it sees with a prior spread of 30%, by how much it has seen', () => {
+    // Five identical sales today: no scatter at all, so the spread is the prior's alone,
+    // shrunk by the evidence: sqrt(2 × 0.3² / (2 + 5 − 1)).
+    const sales = Array.from({ length: 5 }, () => ({ grade: 6, priceCents: 4000, at: NOW }));
+    expect(fitFairValue(sales, { now: NOW }).sigma).toBeCloseTo(Math.sqrt(0.18 / 6), 10);
+  });
+
+  it('looks for outliers from four sales on, measured against the line, not the average', () => {
+    const line = (grade) => Math.round(4000 * 1.3 ** (grade - VG_PLUS));
+    const onTheLine = [4, 5, 7, 8].map((grade) => ({ grade, priceCents: line(grade), at: NOW }));
+    const wild = { id: 99, grade: 6, priceCents: 12_000, at: NOW };
+    // Three sales can't say what's typical: nothing is set aside.
+    expect(fitFairValue([...onTheLine.slice(0, 2), wild], { now: NOW }).outliers).toEqual([]);
+    // Four can: the $120 sale is three times the line and goes, though cheap and dear grades
+    // sold for less and more than it.
+    const four = fitFairValue([...onTheLine.slice(0, 3), wild], { now: NOW });
+    expect(four.outliers).toEqual([wild]);
+    expect(four.salesUsed).toBe(3);
+    const five = fitFairValue([...onTheLine, wild], { now: NOW });
+    expect(five.outliers).toEqual([wild]);
+    expect(at(VG_PLUS, five).fairCents).toBeCloseTo(4000, -2);
+  });
+
+  it('keeps every sale when none is out of line', () => {
+    const sales = [4, 5, 6, 7, 8].map((grade) => ({
+      grade,
+      priceCents: Math.round(4000 * 1.3 ** (grade - VG_PLUS)),
+      at: NOW,
+    }));
+    const fair = fitFairValue(sales, { now: NOW });
+    expect(fair.outliers).toEqual([]);
+    expect(fair.salesUsed).toBe(5);
+  });
+
   it('listens to recent sales more than old ones (30-day half-life)', () => {
     const sales = [
       ...[0, 1, 2].map((i) => ({ grade: VG_PLUS, priceCents: 2000, at: NOW - (120 + i) * DAY })),
@@ -130,6 +220,22 @@ describe('pooledGradeStep', () => {
     const step = pooledGradeStep(byRelease);
     expect(step).toBeGreaterThan(0.3);
     expect(step).toBeLessThan(0.4);
+  });
+
+  it('learns from a pressing with just two sales, and ignores single sales', () => {
+    const two = new Map([
+      [
+        1,
+        [
+          { grade: 5, priceCents: 3000, at: NOW },
+          { grade: 7, priceCents: 6000, at: NOW },
+        ],
+      ],
+    ]);
+    // ln 2 per two grades is far above the default 30% a grade, so the estimate moves up.
+    expect(pooledGradeStep(two)).toBeGreaterThan(DEFAULT_GRADE_STEP);
+    const single = new Map([...two, [2, [{ grade: 8, priceCents: 100, at: NOW }]]]);
+    expect(pooledGradeStep(single)).toBe(pooledGradeStep(two));
   });
 
   it('stays at the default with nothing to learn from', () => {

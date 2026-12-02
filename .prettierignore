@@ -2,3 +2,7 @@ node_modules
 client/dist
 package-lock.json
 server/src/catalog/fixtures
+playwright-report
+test-results
+reports
+.stryker-tmp

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchRoute, shouldIntercept } from './router.js';
+import { matchRoute, Router, shouldIntercept } from './router.js';
 
 describe('matchRoute', () => {
   it('matches every page', () => {
@@ -37,6 +37,13 @@ describe('shouldIntercept', () => {
     href,
     target: attrs.target ?? '',
     hasAttribute: (name) => name === 'download' && Boolean(attrs.download),
+    getAttribute: (name) => (name === 'href' ? (attrs.rawHref ?? href) : null),
+  });
+
+  it('leaves jumps within the page to the browser', () => {
+    expect(
+      shouldIntercept(click(), link(`${origin}/search#content`, { rawHref: '#content' }), origin),
+    ).toBe(false);
   });
 
   it('handles plain clicks on our own pages', () => {
@@ -54,5 +61,24 @@ describe('shouldIntercept', () => {
       false,
     );
     expect(shouldIntercept(click(), link(`${origin}/api/health`), origin)).toBe(false);
+  });
+});
+
+describe('Router', () => {
+  it('redraws on Back and Forward, but not for a jump to #content on the same page', () => {
+    window.history.replaceState(null, '', '/release/1');
+    const router = new Router();
+    const drawn = [];
+    router.onChange((url) => drawn.push(`${url.pathname}${url.hash}`));
+    router.start();
+    expect(drawn).toEqual(['/release/1']);
+
+    window.history.pushState(null, '', '/release/1#content');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(drawn).toEqual(['/release/1']);
+
+    window.history.pushState(null, '', '/search');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    expect(drawn).toEqual(['/release/1', '/search']);
   });
 });

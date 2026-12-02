@@ -9,7 +9,7 @@
 import { pathToFileURL } from 'node:url';
 
 /** Every table with data in it; schema_migrations stays, so the schema isn't rebuilt. */
-const TABLES = [
+export const TABLES = [
   'users',
   'sessions',
   'releases',
@@ -22,6 +22,8 @@ const TABLES = [
   'book_versions',
   'auctions',
   'auction_bids',
+  'login_failures',
+  'security_events',
 ];
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

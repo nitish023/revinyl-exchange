@@ -7,7 +7,8 @@ import { rateLimiter } from './rateLimit.js';
 function app(options) {
   const server = express();
   server.use((req, _res, next) => {
-    req.user = { id: Number(req.get('x-test-user')) };
+    const id = req.get('x-test-user');
+    req.user = id ? { id: Number(id) } : null;
     next();
   });
   server.get('/', rateLimiter({ enabled: true, windowMs: 60_000, ...options }), (_req, res) =>
@@ -24,6 +25,13 @@ describe('rateLimiter', () => {
     const blocked = await request(server).get('/').set('x-test-user', '1').expect(429);
     expect(blocked.body.error.code).toBe('RATE_LIMITED');
     await request(server).get('/').set('x-test-user', '2').expect(200);
+  });
+
+  it('counts visitors who aren’t logged in by address, with perUser', async () => {
+    const server = app({ limit: 1, perUser: true });
+    await request(server).get('/').expect(200);
+    await request(server).get('/').expect(429);
+    await request(server).get('/').set('x-test-user', '1').expect(200);
   });
 
   it('counts by address otherwise', async () => {

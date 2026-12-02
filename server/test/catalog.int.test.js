@@ -147,6 +147,18 @@ describe('CatalogService refresh rules', () => {
     expect(source.releaseCalls).toBe(1);
   });
 
+  it('remembers ids that aren’t vinyl pressings for half an hour, so made-up ids cost one call', async () => {
+    const time = { now: Date.parse('2026-11-02T12:00:00Z') };
+    const { source, service } = serviceAt(time);
+    for (let i = 0; i < 5; i += 1) {
+      await expect(service.getRelease(12345)).rejects.toMatchObject({ status: 404 });
+    }
+    expect(source.releaseCalls).toBe(1);
+    time.now += 30 * 60_000 + 1;
+    await expect(service.getRelease(12345)).rejects.toMatchObject({ status: 404 });
+    expect(source.releaseCalls).toBe(2);
+  });
+
   it('ensureRelease uses the cache even when it is stale (for copies and orders)', async () => {
     const time = { now: Date.parse('2026-11-02T12:00:00Z') };
     const { source, service } = serviceAt(time);
